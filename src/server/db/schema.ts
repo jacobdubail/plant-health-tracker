@@ -51,3 +51,18 @@ export const checkIns = pgTable(
   },
   (t) => [index("check_ins_plant_taken_idx").on(t.plantId, t.takenAt)],
 );
+
+/** One row per browser/device that enabled notifications. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: text("owner_id").notNull(),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("push_subscriptions_owner_idx").on(t.ownerId)],
+);

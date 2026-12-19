@@ -11,6 +11,9 @@ export default function HomePage() {
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Plants</h1>
         <div className="flex items-center gap-4">
+          <Link href="/settings" className="text-sm text-zinc-700 underline">
+            Settings
+          </Link>
           <Link href="/plants/new" className="rounded-full bg-green-700 px-4 py-2 text-sm font-medium text-white">
             Add Plant
           </Link>
