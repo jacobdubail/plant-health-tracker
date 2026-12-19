@@ -1,9 +1,11 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type ChangeEvent } from "react";
-import { createPlantResponseSchema, type CreatePlantRequest } from "@/contracts/plants";
+import { photoRejectionSchema, type HealthStatus, type PhotoRejection } from "@/contracts/health";
+import { createPlantResponseSchema, type CreatePlantRequest, type CreatePlantResponse } from "@/contracts/plants";
 import {
   defaultCommonName,
   speciesCandidatesResponseSchema,
@@ -14,7 +16,9 @@ import { resizeImage } from "@/lib/resize-image";
 type Step =
   | { kind: "pick" }
   | { kind: "working"; message: string }
-  | { kind: "choose"; photoPathname: string; previewUrl: string; suggestions: SpeciesCandidate[] };
+  | { kind: "choose"; photoPathname: string; previewUrl: string; suggestions: SpeciesCandidate[] }
+  | { kind: "retake"; rejection: PhotoRejection; previewUrl: string }
+  | { kind: "result"; result: CreatePlantResponse; previewUrl: string };
 
 export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
   const router = useRouter();
@@ -47,19 +51,31 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
     }
   }
 
-  async function savePlant(request: CreatePlantRequest) {
+  /** Adding a Plant is its first Check-in: the photo is assessed before anything is saved. */
+  async function savePlant(request: CreatePlantRequest, previewUrl: string) {
     setError(null);
     const response = await fetch("/api/plants", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(request),
     });
+    const body: unknown = await response.json().catch(() => null);
+    if (response.status === 422) {
+      const rejection = photoRejectionSchema.safeParse(body);
+      if (rejection.success) {
+        setStep({ kind: "retake", rejection: rejection.data, previewUrl });
+        return;
+      }
+    }
     if (!response.ok) {
-      setError("Couldn't save the Plant. Try again.");
+      setError(
+        response.status === 502
+          ? "Couldn't check the Plant's health just now. Try again in a moment."
+          : "Couldn't save the Plant. Try again.",
+      );
       return;
     }
-    createPlantResponseSchema.parse(await response.json());
-    router.push("/");
+    setStep({ kind: "result", result: createPlantResponseSchema.parse(body), previewUrl });
     router.refresh();
   }
 
@@ -71,6 +87,10 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
         </p>
       )}
       {step.kind === "pick" && <PhotoPicker onPhoto={handlePhoto} />}
+      {step.kind === "retake" && (
+        <RetakePrompt rejection={step.rejection} previewUrl={step.previewUrl} onRetake={() => setStep({ kind: "pick" })} />
+      )}
+      {step.kind === "result" && <FirstCheckInResult result={step.result} previewUrl={step.previewUrl} />}
       {step.kind === "working" && (
         <p aria-live="polite" className="text-zinc-600">
           {step.message}
@@ -80,7 +100,9 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
         <ChooseSpecies
           previewUrl={step.previewUrl}
           suggestions={step.suggestions}
-          onSave={(species, nickname) => savePlant({ species, nickname, photoPathname: step.photoPathname })}
+          onSave={(species, nickname) =>
+            savePlant({ species, nickname, photoPathname: step.photoPathname }, step.previewUrl)
+          }
         />
       )}
       <p className="text-xs text-zinc-500">
@@ -197,8 +219,13 @@ function ChooseSpecies({
         disabled={!selected || saving}
         className="rounded-full bg-green-700 px-5 py-3 font-medium text-white disabled:opacity-50"
       >
-        {saving ? "Saving…" : "Add Plant"}
+        {saving ? "Checking its health…" : "Add Plant"}
       </button>
+      {saving && (
+        <p aria-live="polite" className="-mt-3 text-center text-sm text-zinc-600">
+          Looking over the photo. This can take up to half a minute.
+        </p>
+      )}
     </form>
   );
 }
@@ -283,5 +310,102 @@ function SpeciesSearch({
         />
       ))}
     </div>
+  );
+}
+
+function RetakePrompt({
+  rejection,
+  previewUrl,
+  onRetake,
+}: {
+  rejection: PhotoRejection;
+  previewUrl: string;
+  onRetake: () => void;
+}) {
+  return (
+    <section role="alert" className="flex flex-col gap-4">
+      {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
+      <img src={previewUrl} alt="The rejected photo" className="max-h-56 w-full rounded-2xl object-cover opacity-60" />
+      <div className="rounded-xl bg-amber-50 p-4 text-amber-900">
+        <p className="font-medium">
+          {rejection.verdict === "wrong_plant" ? "This looks like a different plant" : "This photo can't be used"}
+        </p>
+        <p className="mt-1 text-sm">{rejection.reason}</p>
+        <p className="mt-2 text-sm">Nothing was saved.</p>
+      </div>
+      <button type="button" onClick={onRetake} className="rounded-full bg-green-700 px-5 py-3 font-medium text-white">
+        Retake photo
+      </button>
+    </section>
+  );
+}
+
+const STATUS_STYLES: Record<HealthStatus, { label: string; className: string }> = {
+  thriving: { label: "Thriving", className: "bg-green-100 text-green-900" },
+  ok: { label: "OK", className: "bg-lime-100 text-lime-900" },
+  struggling: { label: "Struggling", className: "bg-amber-100 text-amber-900" },
+  critical: { label: "Critical", className: "bg-red-100 text-red-900" },
+};
+
+function FirstCheckInResult({ result, previewUrl }: { result: CreatePlantResponse; previewUrl: string }) {
+  const { plant, firstCheckIn } = result;
+  const { assessment, carePlan, recommendations } = firstCheckIn;
+  const status = STATUS_STYLES[assessment.status];
+  return (
+    <section className="flex flex-col gap-6">
+      <div className="flex items-center gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
+        <img src={previewUrl} alt="" className="size-20 rounded-2xl object-cover" />
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-semibold">{plant.nickname} added</h2>
+          <p className="text-sm italic text-zinc-600">{plant.species.scientificName}</p>
+        </div>
+      </div>
+
+      <div className="rounded-2xl bg-white p-4 shadow-sm">
+        <h3 className="text-sm font-medium text-zinc-500">Care Plan</h3>
+        <p className="mt-1 text-lg font-semibold">
+          Water every {carePlan.intervalDays} {carePlan.intervalDays === 1 ? "day" : "days"}
+          {carePlan.toleranceDays > 0 && <span className="font-normal text-zinc-600"> ± {carePlan.toleranceDays}</span>}
+        </p>
+        <p className="mt-1 text-sm text-zinc-600">{carePlan.rationale}</p>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <h3 className="font-medium">Health</h3>
+          <span className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${status.className}`}>{status.label}</span>
+        </div>
+        <p className="text-zinc-700">{assessment.summary}</p>
+        {assessment.issues.length > 0 && (
+          <ul className="flex flex-col gap-2">
+            {assessment.issues.map((issue, i) => (
+              <li key={i} className="rounded-xl border border-zinc-200 bg-white p-3">
+                <p className="font-medium">{issue.title}</p>
+                <p className="text-sm text-zinc-600">{issue.detail}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {recommendations.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="font-medium">Recommendations</h3>
+          <ul className="flex flex-col gap-2">
+            {recommendations.map((r) => (
+              <li key={r.id} className="rounded-xl border border-green-200 bg-green-50 p-3">
+                <p className="font-medium">{r.title}</p>
+                <p className="text-sm text-zinc-700">{r.detail}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <Link href="/" className="rounded-full bg-green-700 px-5 py-3 text-center font-medium text-white">
+        Done
+      </Link>
+    </section>
   );
 }

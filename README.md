@@ -23,6 +23,7 @@ pnpm dev
 | `pnpm typecheck` | Next route types, then `tsc` |
 | `pnpm db:generate` | Write a migration from `src/server/db/schema.ts` |
 | `pnpm db:migrate` | Apply migrations to `DATABASE_URL_UNPOOLED` |
+| `pnpm dlx tsx scripts/record-assessor-fixture.mts <photo> <name> [species]` | Record one live Health Assessment as a test fixture (one Gateway call) |
 
 ## Access
 

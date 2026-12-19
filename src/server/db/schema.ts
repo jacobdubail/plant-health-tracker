@@ -1,4 +1,5 @@
-import { boolean, index, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { HealthIssue, HealthStatus } from "@/contracts/health";
 
 /** Weekday numbers follow JS `Date#getDay`: 0 = Sunday … 6 = Saturday. */
 export const DEFAULT_WATERING_WEEKDAYS = [0, 3];
@@ -38,7 +39,7 @@ export const plants = pgTable(
   (t) => [index("plants_owner_idx").on(t.ownerId)],
 );
 
-/** A dated photo of a Plant. The Health Assessment joins in a later migration. */
+/** A dated photo of a Plant. Saved only once its Health Assessment accepts the photo. */
 export const checkIns = pgTable(
   "check_ins",
   {
@@ -50,6 +51,63 @@ export const checkIns = pgTable(
     takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("check_ins_plant_taken_idx").on(t.plantId, t.takenAt)],
+);
+
+/** The judgment attached to a Check-in; exactly one per Check-in. */
+export const healthAssessments = pgTable("health_assessments", {
+  checkInId: uuid("check_in_id")
+    .primaryKey()
+    .references(() => checkIns.id, { onDelete: "cascade" }),
+  status: text("status").$type<HealthStatus>().notNull(),
+  summary: text("summary").notNull(),
+  issues: jsonb("issues").$type<HealthIssue[]>().notNull().default([]),
+  comparison: text("comparison"),
+  model: text("model").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Append-only; a Plant's current Care Plan is its latest revision. */
+export const carePlanRevisions = pgTable(
+  "care_plan_revisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    plantId: uuid("plant_id")
+      .notNull()
+      .references(() => plants.id, { onDelete: "cascade" }),
+    intervalDays: smallint("interval_days").notNull(),
+    toleranceDays: smallint("tolerance_days").notNull(),
+    rationale: text("rationale").notNull(),
+    /** The Check-in whose Health Assessment produced this revision. */
+    checkInId: uuid("check_in_id").references(() => checkIns.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("care_plan_revisions_plant_created_idx").on(t.plantId, t.createdAt)],
+);
+
+export type RecommendationStatus = "open" | "done" | "dismissed";
+export interface RecommendationNote {
+  checkInId: string;
+  note: string;
+  at: string;
+}
+
+export const recommendations = pgTable(
+  "recommendations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    plantId: uuid("plant_id")
+      .notNull()
+      .references(() => plants.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    detail: text("detail").notNull(),
+    status: text("status").$type<RecommendationStatus>().notNull().default("open"),
+    looksResolved: boolean("looks_resolved").notNull().default(false),
+    notes: jsonb("notes").$type<RecommendationNote[]>().notNull().default([]),
+    sourceCheckInId: uuid("source_check_in_id").references(() => checkIns.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (t) => [index("recommendations_plant_status_idx").on(t.plantId, t.status)],
 );
 
 /** One row per browser/device that enabled notifications. */

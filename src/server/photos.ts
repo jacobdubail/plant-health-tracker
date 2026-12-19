@@ -1,5 +1,5 @@
 import "server-only";
-import { get, issueSignedToken, presignUrl } from "@vercel/blob";
+import { del, get, issueSignedToken, presignUrl } from "@vercel/blob";
 
 export { isOwnedPhoto, ownerPhotoPrefix } from "./photo-paths";
 
@@ -9,6 +9,10 @@ export async function readPhoto(pathname: string): Promise<Blob | null> {
   const result = await get(pathname, { access: "private" });
   if (!result || result.statusCode !== 200) return null;
   return new Response(result.stream).blob();
+}
+
+export async function deletePhoto(pathname: string): Promise<void> {
+  await del(pathname);
 }
 
 /** Short-lived signed links for private photos, one control-plane call per batch. */

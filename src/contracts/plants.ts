@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { carePlanSchema, healthAssessmentSchema, recommendationSchema } from "./health";
 import { speciesCandidateSchema } from "./species";
 
 /** Wire contracts shared by the web app and a future Expo client. */
@@ -24,5 +25,14 @@ export const createPlantRequestSchema = z.object({
 });
 export type CreatePlantRequest = z.infer<typeof createPlantRequestSchema>;
 
-export const createPlantResponseSchema = z.object({ plant: plantSummarySchema });
+/** 201 when the first Check-in is accepted; a rejected photo answers 422 with `PhotoRejection`. */
+export const createPlantResponseSchema = z.object({
+  plant: plantSummarySchema,
+  firstCheckIn: z.object({
+    id: z.uuid(),
+    assessment: healthAssessmentSchema,
+    carePlan: carePlanSchema,
+    recommendations: z.array(recommendationSchema),
+  }),
+});
 export type CreatePlantResponse = z.infer<typeof createPlantResponseSchema>;
