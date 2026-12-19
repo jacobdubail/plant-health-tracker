@@ -1,0 +1,3 @@
+# Plants are snapped onto shared Watering Days
+
+Each Plant's Care Plan has an ideal watering interval plus a tolerance window, but reminders are not issued per Plant on its own cadence. Instead, Plants are snapped to the nearest Watering Day (owner-chosen weekdays, default Sunday and Wednesday) that their tolerance window allows, so the owner waters everything due in one pass. The next due date counts from the most recent actual Watering, not the original rhythm, so late waterings self-correct. We chose this over independent per-Plant intervals because the owner forgets to water and one routine is easier to keep than many; a Plant whose window misses every Watering Day gets its own date and is flagged.
