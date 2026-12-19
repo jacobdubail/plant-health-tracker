@@ -2,6 +2,23 @@ import { z } from "zod";
 import { carePlanSchema, healthAssessmentSchema, recommendationSchema } from "./health";
 import { speciesCandidateSchema } from "./species";
 
+/** Calendar date in the owner's timezone. */
+export const localDateSchema = z.iso.date();
+
+export const plantWateringSchema = z.object({
+  intervalDays: z.int(),
+  toleranceDays: z.int(),
+  lastWateredOn: localDateSchema,
+  /** True when no Watering is logged yet and the Plant's creation date stands in. */
+  lastWateredAssumed: z.boolean(),
+  idealDueOn: localDateSchema,
+  /** The Watering Day it snapped to, or its own date when `offDay`. */
+  dueOn: localDateSchema,
+  /** Its tolerance window misses every Watering Day. */
+  offDay: z.boolean(),
+});
+export type PlantWatering = z.infer<typeof plantWateringSchema>;
+
 /** Wire contracts shared by the web app and a future Expo client. */
 export const plantSummarySchema = z.object({
   id: z.uuid(),
@@ -11,6 +28,8 @@ export const plantSummarySchema = z.object({
   species: z.object({ scientificName: z.string(), commonName: z.string() }),
   /** Short-lived signed link to the latest Check-in photo. */
   photoUrl: z.url().nullable(),
+  /** Null only for a Plant without a Care Plan. */
+  watering: plantWateringSchema.nullable(),
 });
 export type PlantSummary = z.infer<typeof plantSummarySchema>;
 
@@ -36,3 +55,23 @@ export const createPlantResponseSchema = z.object({
   }),
 });
 export type CreatePlantResponse = z.infer<typeof createPlantResponseSchema>;
+
+export const todayResponseSchema = z.object({
+  today: localDateSchema,
+  dueToday: z.array(plantSummarySchema),
+  /** Most overdue first. */
+  overdue: z.array(plantSummarySchema),
+});
+export type TodayResponse = z.infer<typeof todayResponseSchema>;
+
+export const logWateringRequestSchema = z.object({
+  /** Defaults to today in the owner's timezone; never in the future. */
+  wateredOn: localDateSchema.optional(),
+});
+export type LogWateringRequest = z.infer<typeof logWateringRequestSchema>;
+
+export const logWateringResponseSchema = z.object({
+  watering: z.object({ id: z.uuid(), plantId: z.uuid(), wateredOn: localDateSchema }),
+  plant: plantSummarySchema,
+});
+export type LogWateringResponse = z.infer<typeof logWateringResponseSchema>;

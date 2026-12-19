@@ -1,13 +1,15 @@
 import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { Suspense } from "react";
+import type { PlantSummary } from "@/contracts/plants";
+import { dueLabel, formatDay } from "@/lib/due-label";
 import { requireOwnerPage } from "@/server/auth/owner-page";
-import { ensureOwnerSettings } from "@/server/owner-settings";
-import { listPlants } from "@/server/plants";
+import { loadPlants } from "@/server/plants";
+import { WateredButton } from "./watered-button";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 sm:p-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 p-4 sm:p-8">
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Plants</h1>
         <div className="flex items-center gap-4">
@@ -23,16 +25,15 @@ export default function HomePage() {
         </div>
       </header>
       <Suspense fallback={<p className="text-zinc-500">Loading Plants…</p>}>
-        <PlantGrid />
+        <Overview />
       </Suspense>
     </main>
   );
 }
 
-async function PlantGrid() {
+async function Overview() {
   const ownerId = await requireOwnerPage();
-  await ensureOwnerSettings(ownerId);
-  const plants = await listPlants(ownerId);
+  const { today, plants, dueToday, overdue } = await loadPlants(ownerId);
 
   if (plants.length === 0) {
     return (
@@ -43,21 +44,108 @@ async function PlantGrid() {
   }
 
   return (
-    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-      {plants.map((plant) => (
-        <li key={plant.id} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-          {plant.photoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link to a private photo
-            <img src={plant.photoUrl} alt="" className="aspect-square w-full object-cover" />
-          ) : (
-            <div className="aspect-square w-full bg-zinc-100" />
-          )}
-          <div className="p-3">
-            <p className="font-medium">{plant.nickname}</p>
-            <p className="text-sm italic text-zinc-600">{plant.species.scientificName}</p>
+    <>
+      <TodayView today={today} dueToday={dueToday} overdue={overdue} />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">All Plants</h2>
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {plants.map((plant) => (
+            <PlantCard key={plant.id} plant={plant} today={today} />
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+function TodayView({ today, dueToday, overdue }: { today: string; dueToday: PlantSummary[]; overdue: PlantSummary[] }) {
+  return (
+    <section aria-labelledby="today-heading" className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="today-heading" className="text-lg font-semibold">
+          Today
+        </h2>
+        <span className="text-sm text-zinc-500">{formatDay(today)}</span>
+      </div>
+
+      {overdue.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-red-700">Overdue</h3>
+          <ul className="flex flex-col divide-y divide-zinc-100">
+            {overdue.map((plant) => (
+              <TodayRow key={plant.id} plant={plant} today={today} overdue />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-sky-800">Due today</h3>
+        {dueToday.length > 0 ? (
+          <ul className="flex flex-col divide-y divide-zinc-100">
+            {dueToday.map((plant) => (
+              <TodayRow key={plant.id} plant={plant} today={today} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-zinc-600">Nothing needs water today.</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function TodayRow({ plant, today, overdue = false }: { plant: PlantSummary; today: string; overdue?: boolean }) {
+  return (
+    <li className="flex items-center gap-3 py-2">
+      {plant.photoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link to a private photo
+        <img src={plant.photoUrl} alt="" className="size-12 rounded-xl object-cover" />
+      ) : (
+        <div className="size-12 rounded-xl bg-zinc-100" />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-medium">{plant.nickname}</span>
+        {overdue && plant.watering && (
+          <span className="text-sm font-medium text-red-700">{dueLabel(plant.watering.dueOn, today)}</span>
+        )}
+      </div>
+      <WateredButton plantId={plant.id} nickname={plant.nickname} />
+    </li>
+  );
+}
+
+function PlantCard({ plant, today }: { plant: PlantSummary; today: string }) {
+  const watering = plant.watering;
+  const isOverdue = watering !== null && watering.dueOn < today;
+  return (
+    <li className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
+      {plant.photoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link to a private photo
+        <img src={plant.photoUrl} alt="" className="aspect-square w-full object-cover" />
+      ) : (
+        <div className="aspect-square w-full bg-zinc-100" />
+      )}
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <div>
+          <p className="font-medium">{plant.nickname}</p>
+          <p className="text-sm italic text-zinc-600">{plant.species.scientificName}</p>
+        </div>
+        {watering && (
+          <div className="mt-auto flex flex-col gap-2">
+            <p className={`text-sm ${isOverdue ? "font-medium text-red-700" : "text-zinc-700"}`}>
+              <span className="text-zinc-500">Water: </span>
+              {dueLabel(watering.dueOn, today)}
+            </p>
+            {watering.offDay && (
+              <p className="rounded-lg bg-amber-50 px-2 py-1 text-xs text-amber-900">
+                Off-day: its ±{watering.toleranceDays}-day window misses every Watering Day, so it keeps its own date.
+              </p>
+            )}
+            <WateredButton plantId={plant.id} nickname={plant.nickname} />
           </div>
-        </li>
-      ))}
-    </ul>
+        )}
+      </div>
+    </li>
   );
 }

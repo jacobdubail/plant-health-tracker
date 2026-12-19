@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPlantRequestSchema, listPlantsResponseSchema } from "./plants";
+import { createPlantRequestSchema, listPlantsResponseSchema, logWateringRequestSchema } from "./plants";
 import { defaultCommonName } from "./species";
 
 const species = {
@@ -55,5 +55,15 @@ describe("defaultCommonName", () => {
 
   it("falls back to the scientific name", () => {
     expect(defaultCommonName({ ...species, commonNames: [] })).toBe("Epipremnum aureum");
+  });
+});
+
+describe("logWateringRequestSchema", () => {
+  it("allows an empty body for today", () => {
+    expect(logWateringRequestSchema.parse({})).toEqual({});
+  });
+
+  it("rejects a date that isn't YYYY-MM-DD", () => {
+    expect(logWateringRequestSchema.safeParse({ wateredOn: "12/19/2026" }).success).toBe(false);
   });
 });
