@@ -10,7 +10,9 @@ export default function HomePage() {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 sm:p-8">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Plants</h1>
-        <UserButton />
+        <Suspense>
+          <UserButton />
+        </Suspense>
       </header>
       <Suspense fallback={<p className="text-zinc-500">Loading Plants…</p>}>
         <PlantGrid />
