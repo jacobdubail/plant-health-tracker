@@ -1,0 +1,6 @@
+{
+  "model": "anthropic/claude-sonnet-5.5",
+  "recordedOn": "2026-12-19",
+  "photo": "dark.jpg",
+  "text": "{\"photoQuality\":{\"verdict\":\"unusable\",\"reason\":\"The photo is too dark and blurry to judge the plant, so please retake it in good light with the leaves in focus.\"},\"status\":null,\"summary\":\"The photo is too dark and out of focus to see the leaves, stems or soil. I can't judge the plant's health from it.\",\"issues\":[],\"comparison\":null,\"carePlan\":null,\"newRecommendations\":[],\"recommendationNotes\":[],\"looksResolvedIds\":[]}"
+}
