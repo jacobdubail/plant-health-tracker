@@ -1,4 +1,4 @@
-import { boolean, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /** Weekday numbers follow JS `Date#getDay`: 0 = Sunday … 6 = Saturday. */
 export const DEFAULT_WATERING_WEEKDAYS = [0, 3];
@@ -12,11 +12,42 @@ export const ownerSettings = pgTable("owner_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// Minimal Plant; Species, Growing Conditions and photos arrive with the Add Plant issues.
-export const plants = pgTable("plants", {
+/** Botanical identity shared by many Plants; keyed by scientific name. */
+export const species = pgTable("species", {
   id: uuid("id").primaryKey().defaultRandom(),
-  ownerId: text("owner_id").notNull(),
-  nickname: text("nickname").notNull(),
-  archived: boolean("archived").notNull().default(false),
+  scientificName: text("scientific_name").notNull().unique(),
+  authorship: text("authorship").notNull().default(""),
+  commonNames: text("common_names").array().notNull().default([]),
+  gbifId: text("gbif_id"),
+  powoId: text("powo_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const plants = pgTable(
+  "plants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: text("owner_id").notNull(),
+    nickname: text("nickname").notNull(),
+    speciesId: uuid("species_id")
+      .notNull()
+      .references(() => species.id),
+    archived: boolean("archived").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("plants_owner_idx").on(t.ownerId)],
+);
+
+/** A dated photo of a Plant. The Health Assessment joins in a later migration. */
+export const checkIns = pgTable(
+  "check_ins",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    plantId: uuid("plant_id")
+      .notNull()
+      .references(() => plants.id, { onDelete: "cascade" }),
+    photoPathname: text("photo_pathname").notNull(),
+    takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("check_ins_plant_taken_idx").on(t.plantId, t.takenAt)],
+);
