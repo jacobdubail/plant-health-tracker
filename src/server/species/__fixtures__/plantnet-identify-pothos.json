@@ -1,0 +1,87 @@
+{
+  "query": {
+    "project": "all",
+    "images": [
+      "2e42f2c64144b686374b3aaaedcee7cf"
+    ],
+    "organs": [
+      "auto"
+    ],
+    "includeRelatedImages": false,
+    "noReject": false,
+    "type": null
+  },
+  "predictedOrgans": [
+    {
+      "image": "2e42f2c64144b686374b3aaaedcee7cf",
+      "filename": "pothos.jpg",
+      "organ": "leaf",
+      "score": 0.82322
+    }
+  ],
+  "language": "en",
+  "preferedReferential": "k-world-flora",
+  "bestMatch": "Epipremnum pinnatum (L.) Engl.",
+  "results": [
+    {
+      "score": 0.83469,
+      "species": {
+        "scientificNameWithoutAuthor": "Epipremnum pinnatum",
+        "scientificNameAuthorship": "(L.) Engl.",
+        "genus": {
+          "scientificNameWithoutAuthor": "Epipremnum",
+          "scientificNameAuthorship": "",
+          "scientificName": "Epipremnum"
+        },
+        "family": {
+          "scientificNameWithoutAuthor": "Araceae",
+          "scientificNameAuthorship": "",
+          "scientificName": "Araceae"
+        },
+        "commonNames": [
+          "Pothos",
+          "Centipede tongavine",
+          "Devil's Ivy"
+        ],
+        "scientificName": "Epipremnum pinnatum (L.) Engl."
+      },
+      "gbif": {
+        "id": "2868272"
+      },
+      "powo": {
+        "id": "87046-1"
+      }
+    },
+    {
+      "score": 0.16121,
+      "species": {
+        "scientificNameWithoutAuthor": "Epipremnum aureum",
+        "scientificNameAuthorship": "(Linden & Andr\u00e9) G.S.Bunting",
+        "genus": {
+          "scientificNameWithoutAuthor": "Epipremnum",
+          "scientificNameAuthorship": "",
+          "scientificName": "Epipremnum"
+        },
+        "family": {
+          "scientificNameWithoutAuthor": "Araceae",
+          "scientificNameAuthorship": "",
+          "scientificName": "Araceae"
+        },
+        "commonNames": [
+          "Golden pothos",
+          "Money Plant",
+          "Devil's Ivy"
+        ],
+        "scientificName": "Epipremnum aureum (Linden & Andr\u00e9) G.S.Bunting"
+      },
+      "gbif": {
+        "id": "2868323"
+      },
+      "powo": {
+        "id": "87014-1"
+      }
+    }
+  ],
+  "version": "2026-03-20 (7.5)",
+  "remainingIdentificationRequests": 0
+}

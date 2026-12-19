@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { listPlantsResponseSchema } from "./plants";
+import { createPlantRequestSchema, listPlantsResponseSchema } from "./plants";
+import { defaultCommonName } from "./species";
+
+const species = {
+  scientificName: "Epipremnum aureum",
+  authorship: "(Linden & André) G.S.Bunting",
+  commonNames: ["Golden pothos"],
+  confidence: 0.9,
+  gbifId: "1",
+  powoId: null,
+};
 
 describe("listPlantsResponseSchema", () => {
   it("accepts an empty Plant list", () => {
@@ -7,7 +17,43 @@ describe("listPlantsResponseSchema", () => {
   });
 
   it("rejects a Plant missing its nickname", () => {
-    const bad = { plants: [{ id: crypto.randomUUID(), archived: false, createdAt: new Date().toISOString() }] };
+    const bad = {
+      plants: [
+        {
+          id: crypto.randomUUID(),
+          archived: false,
+          createdAt: new Date().toISOString(),
+          species: { scientificName: "x", commonName: "x" },
+          photoUrl: null,
+        },
+      ],
+    };
     expect(listPlantsResponseSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe("createPlantRequestSchema", () => {
+  it("allows the nickname to be omitted", () => {
+    expect(createPlantRequestSchema.safeParse({ species, photoPathname: "photos/u/a.jpg" }).success).toBe(true);
+  });
+
+  it("trims the nickname", () => {
+    const parsed = createPlantRequestSchema.parse({ species, photoPathname: "p", nickname: "  Kitchen Pothos " });
+    expect(parsed.nickname).toBe("Kitchen Pothos");
+  });
+
+  it("rejects a confidence above 1", () => {
+    const bad = { species: { ...species, confidence: 1.2 }, photoPathname: "p" };
+    expect(createPlantRequestSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe("defaultCommonName", () => {
+  it("uses the first common name", () => {
+    expect(defaultCommonName(species)).toBe("Golden pothos");
+  });
+
+  it("falls back to the scientific name", () => {
+    expect(defaultCommonName({ ...species, commonNames: [] })).toBe("Epipremnum aureum");
   });
 });
