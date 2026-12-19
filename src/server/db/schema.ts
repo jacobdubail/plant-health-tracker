@@ -1,4 +1,4 @@
-import { boolean, index, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { HealthIssue, HealthStatus } from "@/contracts/health";
 
 /** Weekday numbers follow JS `Date#getDay`: 0 = Sunday … 6 = Saturday. */
@@ -108,6 +108,23 @@ export const recommendations = pgTable(
     closedAt: timestamp("closed_at", { withTimezone: true }),
   },
   (t) => [index("recommendations_plant_status_idx").on(t.plantId, t.status)],
+);
+
+/**
+ * The owner watering a Plant on a calendar date in their timezone. One per Plant per
+ * day, so a double tap logs once.
+ */
+export const waterings = pgTable(
+  "waterings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    plantId: uuid("plant_id")
+      .notNull()
+      .references(() => plants.id, { onDelete: "cascade" }),
+    wateredOn: date("watered_on", { mode: "string" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("waterings_plant_day_idx").on(t.plantId, t.wateredOn)],
 );
 
 /** One row per browser/device that enabled notifications. */

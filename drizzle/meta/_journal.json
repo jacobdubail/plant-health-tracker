@@ -29,6 +29,13 @@
       "when": 1797717468511,
       "tag": "0003_overrated_cloak",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797717854925,
+      "tag": "0004_needy_shotgun",
+      "breakpoints": true
     }
   ]
 }

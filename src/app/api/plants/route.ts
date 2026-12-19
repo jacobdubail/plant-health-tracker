@@ -4,14 +4,13 @@ import {
   type CreatePlantResponse,
   type ListPlantsResponse,
 } from "@/contracts/plants";
-import { defaultCommonName } from "@/contracts/species";
 import { requireOwner } from "@/server/auth/owner";
 import { checkInService } from "@/server/check-ins";
 import { CheckInPhotoNotFoundError } from "@/server/check-ins/check-in-service";
 import { HealthAssessorError } from "@/server/health/health-assessor";
 import { ensureOwnerSettings, getOwnerSettings } from "@/server/owner-settings";
-import { isOwnedPhoto, signPhotoLinks } from "@/server/photos";
-import { listPlants } from "@/server/plants";
+import { isOwnedPhoto } from "@/server/photos";
+import { listPlants, loadPlants } from "@/server/plants";
 
 export async function GET(): Promise<Response> {
   const gate = await requireOwner();
@@ -59,16 +58,11 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json(body, { status: 422 });
   }
 
-  const links = await signPhotoLinks([photoPathname]);
+  const {
+    plants: [plant],
+  } = await loadPlants(gate.ownerId, { plantId: result.plantId });
   const body: CreatePlantResponse = {
-    plant: {
-      id: result.plantId,
-      nickname: result.nickname,
-      archived: false,
-      createdAt: result.takenAt.toISOString(),
-      species: { scientificName: species.scientificName, commonName: defaultCommonName(species) },
-      photoUrl: links.get(photoPathname) ?? null,
-    },
+    plant,
     firstCheckIn: {
       id: result.checkInId,
       assessment: result.assessment,
