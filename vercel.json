@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/reminders/dispatch/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "reminder-dispatch": {
+      "schedule": "*/15 * * * *",
+      "timezone": "UTC",
+      "function": "api/reminders/dispatch"
+    }
+  }
+}

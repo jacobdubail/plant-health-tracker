@@ -1,4 +1,4 @@
-import { boolean, date, index, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { GrowingConditions } from "@/contracts/growing-conditions";
 import type { HealthIssue, HealthStatus } from "@/contracts/health";
 
@@ -148,4 +148,15 @@ export const pushSubscriptions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("push_subscriptions_owner_idx").on(t.ownerId)],
+);
+
+/** One row per owner per local date the daily Watering reminder went out; makes the Reminder Dispatcher idempotent. */
+export const reminderDispatches = pgTable(
+  "reminder_dispatches",
+  {
+    ownerId: text("owner_id").notNull(),
+    localDate: date("local_date", { mode: "string" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.localDate] })],
 );

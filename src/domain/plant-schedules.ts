@@ -39,6 +39,8 @@ export interface PlantSchedules {
   dueToday: string[];
   /** Most overdue first. */
   overdue: string[];
+  /** Plants whose Check-in Reminder is due; only ever non-empty on a Watering Day. */
+  checkInRemindersDue: string[];
 }
 
 export function planWatering(plants: readonly PlantFacts[], settings: WateringSettings, now: Date): PlantSchedules {
@@ -80,7 +82,13 @@ export function planWatering(plants: readonly PlantFacts[], settings: WateringSe
     });
   }
 
-  return { today: result.today, byPlant, dueToday: result.dueToday, overdue: result.overdue };
+  return {
+    today: result.today,
+    byPlant,
+    dueToday: result.dueToday,
+    overdue: result.overdue,
+    checkInRemindersDue: result.checkInRemindersDue,
+  };
 }
 
 /**

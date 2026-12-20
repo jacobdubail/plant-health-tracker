@@ -42,3 +42,8 @@ export function localDateIn(instant: Date, timeZone: string): LocalDate {
     day: "2-digit",
   }).format(instant);
 }
+
+/** The wall-clock time of `instant` in `timeZone`, as `HH:MM` (24-hour). */
+export function localTimeIn(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(instant);
+}
