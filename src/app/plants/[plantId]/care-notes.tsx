@@ -1,6 +1,6 @@
-import { formatDay } from "@/lib/due-label";
+import type { ReactNode } from "react";
 import type { LocalDate } from "@/domain/local-date";
-import { CareNoteForm } from "./care-note-form";
+import { formatDay } from "@/lib/due-label";
 
 export interface DatedCareNote {
   id: string;
@@ -9,11 +9,12 @@ export interface DatedCareNote {
   recommendationTitle: string | null;
 }
 
-/** Add form, then notes newest first; a note written when marking a Recommendation done names it. */
-export function CareNotes({ plantId, notes }: { plantId: string; notes: DatedCareNote[] }) {
+/** `children` (the add form) first, then notes newest first; a note written when marking a Recommendation done names it. */
+export function CareNotes({ notes, children }: { notes: DatedCareNote[]; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
-      <CareNoteForm plantId={plantId} />
+      {children}
+      {!children && notes.length === 0 && <p className="text-zinc-600">No Care Notes.</p>}
       {notes.length > 0 && (
         <ul className="flex flex-col divide-y divide-zinc-100">
           {notes.map((note) => (

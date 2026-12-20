@@ -17,6 +17,8 @@ export interface WateringRecord {
 export interface WateringRepository {
   /** The subset of `plantIds` that are the owner's active (not archived) Plants. */
   findActivePlantIds(ownerId: string, plantIds: string[]): Promise<string[]>;
+  /** True for any of the owner's Plants, archived or not: history stays viewable. */
+  ownsPlant(ownerId: string, plantId: string): Promise<boolean>;
   /** One Watering per Plant on `wateredOn`; a day already logged is kept, not duplicated. Returns all of them. */
   insertWaterings(plantIds: string[], wateredOn: LocalDate): Promise<WateringRecord[]>;
   /** Newest first. */
@@ -76,10 +78,10 @@ export function createWateringService({ repository, timeZoneOf, now = () => new 
       return repository.insertWaterings(ids, day);
     },
 
-    /** A Plant's Watering history, newest first. */
+    /** A Plant's Watering history, newest first; an Archived Plant's too. */
     async history(ownerId: string, plantId: string): Promise<WateringRecord[]> {
       const id = plantId.toLowerCase();
-      await requireActive(ownerId, [id]);
+      if (!(await repository.ownsPlant(ownerId, id))) throw new PlantNotFoundError([plantId]);
       return repository.listWaterings(id);
     },
 

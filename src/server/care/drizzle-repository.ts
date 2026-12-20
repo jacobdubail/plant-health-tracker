@@ -16,6 +16,14 @@ export const drizzleCareRepository: CareRepository = {
     return rows.length > 0;
   },
 
+  async ownsPlant(ownerId, plantId) {
+    const rows = await db
+      .select({ id: plants.id })
+      .from(plants)
+      .where(and(eq(plants.id, plantId), eq(plants.ownerId, ownerId)));
+    return rows.length > 0;
+  },
+
   async listOpenRecommendations(plantId) {
     const rows = await db
       .select({

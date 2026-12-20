@@ -15,6 +15,11 @@ export async function deletePhoto(pathname: string): Promise<void> {
   await del(pathname);
 }
 
+/** One call for the batch; pathnames that no longer exist are ignored. */
+export async function deletePhotos(pathnames: string[]): Promise<void> {
+  await del(pathnames);
+}
+
 /** Short-lived signed links for private photos, one control-plane call per batch. */
 export async function signPhotoLinks(pathnames: readonly string[]): Promise<Map<string, string>> {
   const links = new Map<string, string>();

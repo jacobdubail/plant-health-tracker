@@ -28,6 +28,14 @@ export const drizzleWateringRepository: WateringRepository = {
     return rows.map((r) => r.id);
   },
 
+  async ownsPlant(ownerId, plantId) {
+    const rows = await db
+      .select({ id: plants.id })
+      .from(plants)
+      .where(and(eq(plants.ownerId, ownerId), eq(plants.id, plantId)));
+    return rows.length > 0;
+  },
+
   async insertWaterings(plantIds, wateredOn) {
     // One multi-row statement is atomic; a day already logged stays as it was.
     await db

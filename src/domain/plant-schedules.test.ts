@@ -89,6 +89,19 @@ describe("planWatering", () => {
     expect(tokyo.byPlant.get("p1")?.dueOn).toBe("2026-01-11");
   });
 
+  it("leaves an Archived Plant out of every schedule and reminder, however overdue", () => {
+    const overdue = { lastWateredOn: "2025-12-01", lastCheckInAt: morningOf("2025-10-01") } as const;
+    const plan = planWatering(
+      [facts({ id: "dead", archived: true, ...overdue }), facts({ id: "alive", ...overdue })],
+      settings,
+      morningOf("2026-01-07"),
+    );
+    expect(plan.byPlant.has("dead")).toBe(false);
+    expect([...plan.dueToday, ...plan.overdue, ...plan.checkInRemindersDue]).not.toContain("dead");
+    expect(plan.overdue).toContain("alive");
+    expect(plan.checkInRemindersDue).toContain("alive");
+  });
+
   it("leaves out Plants without a Care Plan", () => {
     const plan = planWatering([facts({ carePlan: null })], settings, morningOf("2026-01-05"));
     expect(plan.byPlant.size).toBe(0);

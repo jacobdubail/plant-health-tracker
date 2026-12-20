@@ -42,8 +42,9 @@ async function Overview() {
 
   if (plants.length === 0) {
     return (
-      <section className="rounded-2xl border border-dashed border-zinc-300 p-10 text-center text-zinc-600">
+      <section className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-zinc-300 p-10 text-center text-zinc-600">
         No Plants yet.
+        <ArchivedLink />
       </section>
     );
   }
@@ -59,6 +60,7 @@ async function Overview() {
             <PlantCard key={plant.id} plant={plant} today={today} />
           ))}
         </ul>
+        <ArchivedLink />
       </section>
     </div>
   );
@@ -121,6 +123,14 @@ function TodayView({
           : `${openRecommendations} open ${openRecommendations === 1 ? "Recommendation" : "Recommendations"} across your Plants.`}
       </p>
     </section>
+  );
+}
+
+function ArchivedLink() {
+  return (
+    <Link href="/plants/archived" className="self-start text-sm text-zinc-600 underline">
+      Archived Plants
+    </Link>
   );
 }
 

@@ -3,7 +3,9 @@ import {
   createPlantRequestSchema,
   listPlantsResponseSchema,
   logWateringRequestSchema,
+  deletePlantRequestSchema,
   plantDetailsResponseSchema,
+  plantStatusFilterSchema,
   updatePlantRequestSchema,
 } from "./plants";
 import { defaultCommonName } from "./species";
@@ -128,5 +130,19 @@ describe("plantDetailsResponseSchema", () => {
       growingConditions: null,
     };
     expect(plantDetailsResponseSchema.parse({ plant })).toEqual({ plant });
+  });
+});
+
+describe("Plant lifecycle contracts", () => {
+  it("defaults the list filter to active and rejects anything else", () => {
+    expect(plantStatusFilterSchema.parse(undefined)).toBe("active");
+    expect(plantStatusFilterSchema.parse("archived")).toBe("archived");
+    expect(plantStatusFilterSchema.safeParse("any").success).toBe(false);
+  });
+
+  it("requires the typed nickname to delete, and nothing else", () => {
+    expect(deletePlantRequestSchema.safeParse({}).success).toBe(false);
+    expect(deletePlantRequestSchema.safeParse({ confirmNickname: "Spike", force: true }).success).toBe(false);
+    expect(deletePlantRequestSchema.parse({ confirmNickname: "Spike" })).toEqual({ confirmNickname: "Spike" });
   });
 });

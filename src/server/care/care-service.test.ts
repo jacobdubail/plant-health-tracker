@@ -69,6 +69,9 @@ function fakeRepository() {
     async isActivePlant(ownerId, plantId) {
       return isActive(ownerId, plantId);
     },
+    async ownsPlant(ownerId, plantId) {
+      return plants.some((p) => p.id === plantId && p.ownerId === ownerId);
+    },
     async listOpenRecommendations(plantId) {
       return recs
         .filter((r) => r.plantId === plantId && r.status === "open")
@@ -115,9 +118,13 @@ describe("open Recommendations", () => {
     expect((await service.openRecommendations(OWNER, "pothos")).map((r) => r.id)).toEqual(["vent", "repot"]);
   });
 
-  it("is not found for an archived or someone else's Plant", async () => {
+  it("lists an Archived Plant's, read-only", async () => {
     const { service } = setup();
-    await expect(service.openRecommendations(OWNER, "dead-cactus")).rejects.toThrow(PlantNotFoundError);
+    expect((await service.openRecommendations(OWNER, "dead-cactus")).map((r) => r.id)).toEqual(["cactus-rec"]);
+  });
+
+  it("is not found for someone else's Plant", async () => {
+    const { service } = setup();
     await expect(service.openRecommendations(OWNER, "theirs")).rejects.toThrow(PlantNotFoundError);
   });
 

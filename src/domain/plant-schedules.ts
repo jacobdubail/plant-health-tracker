@@ -17,6 +17,8 @@ export interface PlantFacts {
   /** Due date to use until the first Watering; null to count from the creation date. */
   firstDueOn: LocalDate | null;
   lastCheckInAt: Date | null;
+  /** An Archived Plant leaves every schedule and reminder. */
+  archived?: boolean;
 }
 
 export interface WateringSettings {
@@ -46,7 +48,7 @@ export interface PlantSchedules {
 export function planWatering(plants: readonly PlantFacts[], settings: WateringSettings, now: Date): PlantSchedules {
   const tz = settings.timeZone;
   const schedulable = plants.flatMap((p) =>
-    p.carePlan
+    p.carePlan && !p.archived
       ? [
           {
             facts: p,
