@@ -8,6 +8,9 @@ import { db } from "./db/client";
 import { carePlanRevisions, checkIns, plants, species, waterings } from "./db/schema";
 import { getOwnerSettings } from "./owner-settings";
 import { signPhotoLinks } from "./photos";
+import { wateringService } from "./waterings";
+
+export { PlantNotFoundError } from "./waterings";
 
 export interface PlantsOverview {
   today: LocalDate;
@@ -18,7 +21,7 @@ export interface PlantsOverview {
 }
 
 /** The owner's active Plants with their Watering schedule, in the owner's timezone. */
-export async function loadPlants(ownerId: string, options: { plantId?: string; now?: Date } = {}): Promise<PlantsOverview> {
+export async function loadPlants(ownerId: string, options: { plantIds?: string[]; now?: Date } = {}): Promise<PlantsOverview> {
   const now = options.now ?? new Date();
   const settings = await getOwnerSettings(ownerId);
   const rows = await db
@@ -29,7 +32,7 @@ export async function loadPlants(ownerId: string, options: { plantId?: string; n
       and(
         eq(plants.ownerId, ownerId),
         eq(plants.archived, false),
-        options.plantId ? eq(plants.id, options.plantId) : undefined,
+        options.plantIds ? inArray(plants.id, options.plantIds) : undefined,
       ),
     )
     .orderBy(asc(plants.createdAt));
@@ -81,13 +84,6 @@ export async function listPlants(ownerId: string): Promise<PlantSummary[]> {
   return (await loadPlants(ownerId)).plants;
 }
 
-export class PlantNotFoundError extends Error {
-  constructor(readonly plantId: string) {
-    super(`Plant not found: ${plantId}`);
-    this.name = "PlantNotFoundError";
-  }
-}
-
 /**
  * Logs a Watering for an active Plant on `wateredOn` (default: today in the owner's
  * timezone). Logging the same day twice keeps one Watering.
@@ -98,24 +94,9 @@ export async function logWatering(
   wateredOn?: LocalDate,
   now: Date = new Date(),
 ): Promise<{ watering: { id: string; plantId: string; wateredOn: LocalDate }; plant: PlantSummary }> {
-  const [owned] = await db
-    .select({ id: plants.id })
-    .from(plants)
-    .where(and(eq(plants.id, plantId), eq(plants.ownerId, ownerId), eq(plants.archived, false)));
-  if (!owned) throw new PlantNotFoundError(plantId);
-
-  const settings = await getOwnerSettings(ownerId);
-  const day = wateredOn ?? localDateIn(now, settings.timezone);
-  if (day > localDateIn(now, settings.timezone)) throw new RangeError("A Watering can't be in the future");
-
-  await db.insert(waterings).values({ plantId, wateredOn: day }).onConflictDoNothing();
-  const [watering] = await db
-    .select({ id: waterings.id, plantId: waterings.plantId, wateredOn: waterings.wateredOn })
-    .from(waterings)
-    .where(and(eq(waterings.plantId, plantId), eq(waterings.wateredOn, day)));
-
-  const { plants: [plant] } = await loadPlants(ownerId, { plantId, now });
-  return { watering, plant };
+  const [{ id, wateredOn: day }] = await wateringService(() => now).logWaterings(ownerId, [plantId], wateredOn);
+  const { plants: [plant] } = await loadPlants(ownerId, { plantIds: [plantId], now });
+  return { watering: { id, plantId, wateredOn: day }, plant };
 }
 
 async function latestCheckInByPlant(plantIds: string[]) {

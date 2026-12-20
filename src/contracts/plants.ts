@@ -70,8 +70,11 @@ export const logWateringRequestSchema = z.object({
 });
 export type LogWateringRequest = z.infer<typeof logWateringRequestSchema>;
 
+export const wateringSchema = z.object({ id: z.uuid(), plantId: z.uuid(), wateredOn: localDateSchema });
+export type Watering = z.infer<typeof wateringSchema>;
+
 export const logWateringResponseSchema = z.object({
-  watering: z.object({ id: z.uuid(), plantId: z.uuid(), wateredOn: localDateSchema }),
+  watering: wateringSchema,
   plant: plantSummarySchema,
 });
 export type LogWateringResponse = z.infer<typeof logWateringResponseSchema>;

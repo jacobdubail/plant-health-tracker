@@ -60,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const {
     plants: [plant],
-  } = await loadPlants(gate.ownerId, { plantId: result.plantId });
+  } = await loadPlants(gate.ownerId, { plantIds: [result.plantId] });
   const body: CreatePlantResponse = {
     plant,
     firstCheckIn: {
