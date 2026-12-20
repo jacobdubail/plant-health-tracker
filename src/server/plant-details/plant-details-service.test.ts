@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SpeciesCandidate } from "@/contracts/species";
+import { defaultCommonName, type SpeciesCandidate } from "@/contracts/species";
 import { PlantNotFoundError } from "../waterings/watering-service";
 import {
   createPlantDetailsService,
@@ -63,8 +63,13 @@ function fakeRepository() {
       updates.push(changes);
       const plant = find(ownerId, plantId);
       if (!plant) return false;
-      if (changes.nickname !== undefined) plant.nickname = changes.nickname;
-      if (changes.species) plant.species = { scientificName: changes.species.scientificName, commonNames: changes.species.commonNames };
+      if (changes.species) {
+        // Like the real upsert: a known Species keeps its stored common names.
+        const { scientificName, commonNames } = changes.species;
+        const known = plants.find((p) => p.species.scientificName === scientificName)?.species;
+        plant.species = { scientificName, commonNames: commonNames.length ? commonNames : (known?.commonNames ?? []) };
+      }
+      if (changes.nickname !== undefined) plant.nickname = changes.nickname ?? defaultCommonName(plant.species);
       if (changes.growingConditions !== undefined) plant.growingConditions = changes.growingConditions;
       return true;
     },
@@ -118,6 +123,14 @@ describe("PlantDetailsService.update", () => {
   it("resets a blank nickname to the current Species' common name", async () => {
     const { service } = setup();
     expect((await service.update(OWNER, "pothos", { nickname: "  " })).nickname).toBe("Golden pothos");
+  });
+
+  it("resets to the stored common name when the search result has none", async () => {
+    const { service, updates } = setup();
+    const fig = { ...monstera, scientificName: "Ficus lyrata", commonNames: [] };
+    const plant = await service.update(OWNER, "pothos", { nickname: "", species: fig });
+    expect(updates[0].nickname).toBeNull();
+    expect(plant.nickname).toBe("Fiddle-leaf fig");
   });
 
   it("replaces the Growing Conditions", async () => {

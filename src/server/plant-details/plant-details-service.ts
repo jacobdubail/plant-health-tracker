@@ -5,7 +5,7 @@
  */
 import { describeGrowingConditions, type GrowingConditions } from "@/contracts/growing-conditions";
 import type { UpdatePlantRequest } from "@/contracts/plants";
-import { defaultCommonName, type SpeciesCandidate } from "@/contracts/species";
+import type { SpeciesCandidate } from "@/contracts/species";
 import { PlantNotFoundError } from "../waterings/watering-service";
 
 export interface PlantDetailsRecord {
@@ -17,7 +17,8 @@ export interface PlantDetailsRecord {
 
 /** Fields left undefined are not changed. */
 export interface PlantChanges {
-  nickname?: string;
+  /** Null resets it to the stored Species' common name, which a name-search result may lack. */
+  nickname?: string | null;
   species?: SpeciesCandidate;
   growingConditions?: GrowingConditions | null;
 }
@@ -41,12 +42,12 @@ export function createPlantDetailsService({ repository }: { repository: PlantDet
 
     async update(ownerId: string, plantId: string, request: UpdatePlantRequest): Promise<PlantDetailsRecord> {
       const id = plantId.toLowerCase();
-      const current = await details(ownerId, id);
+      await details(ownerId, id);
       const changes: PlantChanges = {};
 
       if (request.species) changes.species = request.species;
       if (request.nickname !== undefined) {
-        changes.nickname = request.nickname.trim() || defaultCommonName(request.species ?? current.species);
+        changes.nickname = request.nickname.trim() || null;
       }
       if (request.growingConditions !== undefined) {
         // Same rule as adding a Plant: nothing recorded is stored as null, not `{}`.

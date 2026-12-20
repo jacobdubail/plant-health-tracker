@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db/client";
 import { plants, species } from "../db/schema";
 import { upsertSpecies } from "../species/upsert-species";
@@ -29,9 +29,18 @@ export const drizzlePlantDetailsRepository: PlantDetailsRepository = {
   async update(ownerId, plantId, { nickname, species: candidate, growingConditions }) {
     // Saving a Species is idempotent, so an unmatched Plant afterwards leaves nothing to undo.
     const speciesId = candidate ? await upsertSpecies(candidate) : undefined;
+    // SET expressions see the old row, so a reset reads the new Species when one is sent.
+    const nicknameSpecies = speciesId ?? plants.speciesId;
     const updated = await db
       .update(plants)
-      .set({ nickname, speciesId, growingConditions })
+      .set({
+        nickname:
+          nickname === null
+            ? sql`(select coalesce(${species.commonNames}[1], ${species.scientificName}) from ${species} where ${species.id} = ${nicknameSpecies})`
+            : nickname,
+        speciesId,
+        growingConditions,
+      })
       .where(activeOwned(ownerId, plantId))
       .returning({ id: plants.id });
     return updated.length > 0;

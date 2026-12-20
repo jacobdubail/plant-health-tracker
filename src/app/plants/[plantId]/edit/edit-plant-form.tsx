@@ -26,7 +26,8 @@ export function EditPlantForm({ plant }: { plant: PlantDetails }) {
     setSaving(true);
     setError(null);
     const request: UpdatePlantRequest = {
-      nickname,
+      // Blank lets the server use the stored Species' common name, which a search result may lack.
+      nickname: species && nicknameFollowsSpecies.current ? "" : nickname,
       growingConditions: readGrowingConditions(form),
       ...(species && species.scientificName !== plant.species.scientificName ? { species } : {}),
     };
