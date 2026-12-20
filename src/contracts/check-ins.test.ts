@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createCheckInRequestSchema, createCheckInResponseSchema, type CreateCheckInResponse } from "./check-ins";
+import {
+  checkInTimelineResponseSchema,
+  createCheckInRequestSchema,
+  createCheckInResponseSchema,
+  type CreateCheckInResponse,
+  pastCheckInResponseSchema,
+} from "./check-ins";
 import { photoRejectionSchema } from "./health";
 
 const response: CreateCheckInResponse = {
@@ -44,5 +50,36 @@ describe("createCheckInResponseSchema", () => {
     expect(
       createCheckInResponseSchema.safeParse({ error: "photo-rejected", verdict: "wrong_plant", reason: "A fern." }).success,
     ).toBe(false);
+  });
+});
+
+describe("checkInTimelineResponseSchema", () => {
+  it("accepts Check-ins with a signed photo link or none", () => {
+    const body = {
+      checkIns: [
+        { id: crypto.randomUUID(), takenAt: "2026-12-03T18:00:00.000Z", status: "ok", photoUrl: "https://blob.example/a.jpg?sig=1" },
+        { id: crypto.randomUUID(), takenAt: "2026-12-19T18:00:00.000Z", status: "struggling", photoUrl: null },
+      ],
+    };
+    expect(checkInTimelineResponseSchema.parse(body)).toEqual(body);
+  });
+
+  it("rejects an unknown status", () => {
+    const entry = { id: crypto.randomUUID(), takenAt: "2026-12-03T18:00:00.000Z", status: "dead", photoUrl: null };
+    expect(checkInTimelineResponseSchema.safeParse({ checkIns: [entry] }).success).toBe(false);
+  });
+});
+
+describe("pastCheckInResponseSchema", () => {
+  it("accepts the photo with its Health Assessment", () => {
+    const body = {
+      checkIn: {
+        id: crypto.randomUUID(),
+        takenAt: "2026-12-19T18:00:00.000Z",
+        photoUrl: "https://blob.example/b.jpg?sig=1",
+        assessment: { status: "struggling", summary: "More yellow.", issues: [{ title: "Yellowing", detail: "Four leaves." }], comparison: "Spread since Dec 3." },
+      },
+    };
+    expect(pastCheckInResponseSchema.parse(body)).toEqual(body);
   });
 });

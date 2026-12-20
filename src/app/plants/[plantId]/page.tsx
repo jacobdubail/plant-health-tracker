@@ -6,6 +6,7 @@ import { Section } from "@/components/section";
 import { localDateIn } from "@/domain/local-date";
 import { requireOwnerPage } from "@/server/auth/owner-page";
 import { careService } from "@/server/care";
+import { checkInHistoryService } from "@/server/check-in-history";
 import { getOwnerSettings } from "@/server/owner-settings";
 import { carePlanHistory, latestAssessment } from "@/server/plant-history";
 import { loadPlants } from "@/server/plants";
@@ -15,6 +16,7 @@ import { CarePlanHistory } from "./care-plan-history";
 import { Health } from "./health";
 import { NextWatering } from "./next-watering";
 import { OpenRecommendations } from "./open-recommendations";
+import { PhotoTimeline } from "./photo-timeline";
 import { PlantHeader } from "./plant-header";
 import { WateringHistory } from "./watering-history";
 
@@ -38,7 +40,7 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
   if (!z.uuid().safeParse(plantId).success) notFound();
 
   // Archived Plants 404 for now; a read-only archived view comes with archiving.
-  const [{ today, plants: [plant] }, history, [assessment, revisions, notes, openRecommendations]] = await Promise.all([
+  const [{ today, plants: [plant] }, history, [assessment, revisions, notes, openRecommendations, timeline]] = await Promise.all([
     loadPlants(ownerId, { plantIds: [plantId] }),
     wateringService()
       .history(ownerId, plantId)
@@ -65,10 +67,14 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
             })),
           )
           .catch(nullIfNotFound),
+        checkInHistoryService()
+          .timeline(ownerId, plantId)
+          .then((list) => list.map(({ takenAt, ...c }) => ({ ...c, takenOn: localDateIn(takenAt, timezone) })))
+          .catch(nullIfNotFound),
       ]),
     ),
   ]);
-  if (!plant || !history || !notes || !openRecommendations) notFound();
+  if (!plant || !history || !notes || !openRecommendations || !timeline) notFound();
 
   return (
     <>
@@ -84,6 +90,9 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
           <Health assessment={assessment} />
         </Section>
       )}
+      <Section title="Check-ins">
+        <PhotoTimeline plantId={plant.id} checkIns={timeline} />
+      </Section>
       {plant.watering && (
         <Section title="Next Watering">
           <NextWatering plant={plant} watering={plant.watering} today={today} />
