@@ -38,7 +38,7 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
   if (!z.uuid().safeParse(plantId).success) notFound();
 
   // Archived Plants 404 for now; a read-only archived view comes with archiving.
-  const [{ today, plants: [plant] }, history, [assessment, revisions, notes], openRecommendations] = await Promise.all([
+  const [{ today, plants: [plant] }, history, [assessment, revisions, notes, openRecommendations]] = await Promise.all([
     loadPlants(ownerId, { plantIds: [plantId] }),
     wateringService()
       .history(ownerId, plantId)
@@ -53,9 +53,20 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
             list.map((n) => ({ id: n.id, body: n.body, on: localDateIn(n.createdAt, timezone), recommendationTitle: n.recommendation?.title ?? null })),
           )
           .catch(nullIfNotFound),
+        careService()
+          .openRecommendations(ownerId, plantId)
+          .then((list) =>
+            list.map(({ id, title, detail, looksResolved, notes }) => ({
+              id,
+              title,
+              detail,
+              looksResolved,
+              notes: notes.map((n) => ({ checkInId: n.checkInId, note: n.note, on: localDateIn(n.at, timezone) })),
+            })),
+          )
+          .catch(nullIfNotFound),
       ]),
     ),
-    careService().openRecommendations(ownerId, plantId).catch(nullIfNotFound),
   ]);
   if (!plant || !history || !notes || !openRecommendations) notFound();
 

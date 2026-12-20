@@ -17,16 +17,19 @@ export const drizzleCareRepository: CareRepository = {
   },
 
   async listOpenRecommendations(plantId) {
-    return db
+    const rows = await db
       .select({
         id: recommendations.id,
         title: recommendations.title,
         detail: recommendations.detail,
         createdAt: recommendations.createdAt,
+        looksResolved: recommendations.looksResolved,
+        notes: recommendations.notes,
       })
       .from(recommendations)
       .where(and(eq(recommendations.plantId, plantId), eq(recommendations.status, "open")))
       .orderBy(asc(recommendations.createdAt));
+    return rows.map((r) => ({ ...r, notes: r.notes.map((n) => ({ ...n, at: new Date(n.at) })) }));
   },
 
   async closeRecommendation({ ownerId, plantId, recommendationId, status, closedAt, note }) {

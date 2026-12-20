@@ -70,7 +70,7 @@ export async function POST(request: Request): Promise<Response> {
       id: result.checkInId,
       assessment: result.assessment,
       carePlan: result.carePlan,
-      recommendations: result.recommendations.map((r) => ({ ...r, status: "open", looksResolved: false })),
+      recommendations: result.recommendations.map((r) => ({ ...r, status: "open", looksResolved: false, notes: [] })),
     },
   };
   return Response.json(body, { status: 201 });

@@ -370,6 +370,36 @@ describe("Check-in Service: a later Check-in", () => {
     expect(result.kind === "accepted" && result.recommendations.map((r) => r.id)).toEqual(["new-rec-0"]);
   });
 
+  it("appends the Assessor's notes to open Recommendations", async () => {
+    const { service, checkIns } = setupCheckIn();
+    await service.checkIn(checkInPothos);
+    expect(checkIns[0].recommendationNotes).toEqual([{ recommendationId: "rec-open", note: "More urgent." }]);
+  });
+
+  it("flags a Recommendation as looking resolved without closing it", async () => {
+    const { service, checkIns } = setupCheckIn();
+    const result = await service.checkIn(checkInPothos);
+    expect(checkIns[0].looksResolved).toEqual(["rec-mist"]);
+    expect(result.kind === "accepted" && result.recommendations.map((r) => r.title)).toEqual(["Move away from the vent"]);
+  });
+
+  it("drops notes and flags for Recommendations that aren't open, and blank notes", async () => {
+    const { service, checkIns } = setupCheckIn({
+      assessment: {
+        ...later,
+        recommendationNotes: [
+          { recommendationId: "rec-open", note: "  Still root-bound.  " },
+          { recommendationId: "rec-mist", note: "   " },
+          { recommendationId: "rec-closed", note: "Not open any more." },
+        ],
+        looksResolved: ["rec-mist", "rec-mist", "rec-closed"],
+      },
+    });
+    await service.checkIn(checkInPothos);
+    expect(checkIns[0].recommendationNotes).toEqual([{ recommendationId: "rec-open", note: "Still root-bound." }]);
+    expect(checkIns[0].looksResolved).toEqual(["rec-mist"]);
+  });
+
   it.each([
     ["unusable", "Too blurry."],
     ["wrong_plant", "This is a fern."],

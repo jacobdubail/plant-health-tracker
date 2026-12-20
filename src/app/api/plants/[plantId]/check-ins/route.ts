@@ -55,7 +55,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/plants/[pla
     checkIn: { id: result.checkInId, takenAt: result.takenAt.toISOString() },
     assessment: result.assessment,
     carePlanRevision: result.carePlanRevision,
-    recommendations: result.recommendations.map((r) => ({ ...r, status: "open", looksResolved: false })),
+    recommendations: result.recommendations.map((r) => ({ ...r, status: "open", looksResolved: false, notes: [] })),
     plant,
   };
   return Response.json(body, { status: 201 });

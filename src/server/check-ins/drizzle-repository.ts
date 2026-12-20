@@ -1,7 +1,16 @@
 import "server-only";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db/client";
-import { carePlanRevisions, checkIns, healthAssessments, plants, recommendations, species, waterings } from "../db/schema";
+import {
+  carePlanRevisions,
+  checkIns,
+  healthAssessments,
+  plants,
+  recommendations,
+  species,
+  waterings,
+  type RecommendationNote,
+} from "../db/schema";
 import type { CheckInRepository } from "./check-in-service";
 
 export const drizzleCheckInRepository: CheckInRepository = {
@@ -101,6 +110,15 @@ export const drizzleCheckInRepository: CheckInRepository = {
     const checkInId = crypto.randomUUID();
     const recs = record.recommendations.map((r) => ({ id: crypto.randomUUID(), title: r.title, detail: r.detail }));
     const { plantId, takenAt } = record;
+    const at = takenAt.toISOString();
+    // Only open Recommendations on this Plant are touched; the status guard also means an
+    // Assessment can never reopen or close one.
+    const openOnPlant = (ids: string[]) =>
+      and(inArray(recommendations.id, ids), eq(recommendations.plantId, plantId), eq(recommendations.status, "open"));
+    const notesById = new Map<string, RecommendationNote[]>();
+    for (const { recommendationId, note } of record.recommendationNotes) {
+      notesById.set(recommendationId, [...(notesById.get(recommendationId) ?? []), { checkInId, note, at }]);
+    }
 
     await db.batch([
       db.insert(checkIns).values({ id: checkInId, plantId, photoPathname: record.photoPathname, takenAt }),
@@ -110,6 +128,16 @@ export const drizzleCheckInRepository: CheckInRepository = {
         : []),
       ...(recs.length
         ? [db.insert(recommendations).values(recs.map((r) => ({ ...r, plantId, sourceCheckInId: checkInId })))]
+        : []),
+      // Append, never replace: earlier Assessments' notes stay.
+      ...[...notesById].map(([id, appended]) =>
+        db
+          .update(recommendations)
+          .set({ notes: sql`${recommendations.notes} || ${JSON.stringify(appended)}::jsonb` })
+          .where(openOnPlant([id])),
+      ),
+      ...(record.looksResolved.length
+        ? [db.update(recommendations).set({ looksResolved: true }).where(openOnPlant(record.looksResolved))]
         : []),
     ]);
 
