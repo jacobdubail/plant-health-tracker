@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SpeciesCandidate } from "@/contracts/species";
 import type { AssessmentInput, HealthAssessment, HealthAssessor } from "../health/health-assessor";
 import {
+  type AddPlantInput,
   CheckInPhotoNotFoundError,
   createCheckInService,
   type CheckInPhotos,
@@ -84,7 +85,14 @@ function setup(assessment: HealthAssessment) {
   return { service, calls, saved, stored };
 }
 
-const addPothos = { ownerId: "owner", timeZone: "America/Los_Angeles", species: pothos, photoPathname };
+const addPothos: AddPlantInput = {
+  ownerId: "owner",
+  timeZone: "America/Los_Angeles",
+  wateringWeekdays: [0, 3],
+  species: pothos,
+  photoPathname,
+  lastWatered: "few-days-ago",
+};
 
 describe("Check-in Service: adding a Plant", () => {
   it("saves the Plant with its first Check-in, Health Assessment, Care Plan and Recommendations", async () => {
@@ -130,6 +138,33 @@ describe("Check-in Service: adding a Plant", () => {
       previous: null,
       currentCarePlan: null,
     });
+  });
+
+  it("passes Growing Conditions to the Assessor and saves them on the Plant", async () => {
+    const { service, calls, saved } = setup(accepted);
+    await service.addPlant({ ...addPothos, growingConditions: { light: "bright-indirect", drainage: "no-hole" } });
+    expect(calls[0].growingConditions).toEqual({ light: "bright, indirect light", drainage: "no drainage hole" });
+    expect(saved[0].growingConditions).toEqual({ light: "bright-indirect", drainage: "no-hole" });
+  });
+
+  it("records no Growing Conditions when the step is skipped", async () => {
+    const { service, calls, saved } = setup(accepted);
+    await service.addPlant({ ...addPothos, growingConditions: {} });
+    expect(calls[0].growingConditions).toBeNull();
+    expect(saved[0].growingConditions).toBeNull();
+  });
+
+  it("seeds the first Watering from the last-watered answer, in the owner's timezone", async () => {
+    const { service, saved } = setup(accepted);
+    await service.addPlant(addPothos);
+    // Today is Sat Dec 19 in Los Angeles; "2–3 days ago" counts from the earlier end.
+    expect(saved[0].firstWatering).toEqual({ kind: "watered", wateredOn: "2026-12-16" });
+  });
+
+  it("makes a Plant whose last Watering is unknown due on the next Watering Day", async () => {
+    const { service, saved } = setup(accepted);
+    await service.addPlant({ ...addPothos, lastWatered: "not-sure" });
+    expect(saved[0].firstWatering).toEqual({ kind: "unknown", dueOn: "2026-12-20" });
   });
 
   it("rejects an unusable photo with its reason and saves nothing", async () => {

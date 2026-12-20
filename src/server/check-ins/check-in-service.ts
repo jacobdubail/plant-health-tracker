@@ -3,7 +3,9 @@
  * only when the photo is accepted. Dependencies are injected so tests use fakes.
  */
 import type { CarePlan, HealthIssue, HealthStatus } from "@/contracts/health";
+import { describeGrowingConditions, type GrowingConditions } from "@/contracts/growing-conditions";
 import { defaultCommonName, type SpeciesCandidate } from "@/contracts/species";
+import { firstWatering, type FirstWatering, type LastWateredAnswer } from "@/domain/first-watering";
 import { localDateIn } from "@/domain/local-date";
 import { seasonOf, type HealthAssessor } from "../health/health-assessor";
 
@@ -13,6 +15,9 @@ export interface NewPlantRecord {
   species: SpeciesCandidate;
   photoPathname: string;
   takenAt: Date;
+  growingConditions: GrowingConditions | null;
+  /** A seeded Watering, or the due date to use until the first one. */
+  firstWatering: FirstWatering;
   assessment: { status: HealthStatus; summary: string; issues: HealthIssue[]; comparison: string | null; model: string };
   carePlan: CarePlan;
   recommendations: { title: string; detail: string }[];
@@ -25,7 +30,10 @@ export interface SavedNewPlant {
 }
 
 export interface CheckInRepository {
-  /** Saves the Plant, its first Check-in, Health Assessment, Care Plan revision and Recommendations atomically. */
+  /**
+   * Saves the Plant, its first Check-in, Health Assessment, Care Plan revision,
+   * Recommendations and any seeded Watering atomically.
+   */
   createPlantWithFirstCheckIn(record: NewPlantRecord): Promise<SavedNewPlant>;
 }
 
@@ -46,10 +54,14 @@ export interface CheckInServiceDeps {
 export interface AddPlantInput {
   ownerId: string;
   timeZone: string;
+  wateringWeekdays: readonly number[];
   species: SpeciesCandidate;
   /** Blank or missing defaults to the Species' common name. */
   nickname?: string;
   photoPathname: string;
+  /** Skippable; empty means none recorded. */
+  growingConditions?: GrowingConditions;
+  lastWatered: LastWateredAnswer;
 }
 
 export type CheckInRejection = { kind: "rejected"; verdict: "unusable" | "wrong_plant"; reason: string };
@@ -87,10 +99,13 @@ export function createCheckInService({ assessor, assessorModel, repository, phot
 
       const takenAt = now();
       const today = localDateIn(takenAt, input.timeZone);
+      const conditions = describeGrowingConditions(input.growingConditions);
+      // Save null, not an empty object, when every field was skipped.
+      const growingConditions = conditions ? input.growingConditions! : null;
       const assessment = await assessor.assess({
         photo,
         species: { scientificName: input.species.scientificName, commonNames: input.species.commonNames },
-        growingConditions: null,
+        growingConditions: conditions,
         currentCarePlan: null,
         previous: null,
         openRecommendations: [],
@@ -119,6 +134,8 @@ export function createCheckInService({ assessor, assessorModel, repository, phot
         species: input.species,
         photoPathname: input.photoPathname,
         takenAt,
+        growingConditions,
+        firstWatering: firstWatering(input.lastWatered, today, input.wateringWeekdays),
         assessment: { ...view, model: assessorModel },
         carePlan,
         recommendations: dedupeByTitle(assessment.newRecommendations),

@@ -12,6 +12,7 @@ function facts(overrides: Partial<PlantFacts> = {}): PlantFacts {
     createdAt: morningOf("2026-01-04"),
     carePlan: { intervalDays: 7, toleranceDays: 2 },
     lastWateredOn: null,
+    firstDueOn: null,
     lastCheckInAt: morningOf("2026-01-04"),
     ...overrides,
   };

@@ -1,4 +1,5 @@
 import { boolean, date, index, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import type { GrowingConditions } from "@/contracts/growing-conditions";
 import type { HealthIssue, HealthStatus } from "@/contracts/health";
 
 /** Weekday numbers follow JS `Date#getDay`: 0 = Sunday … 6 = Saturday. */
@@ -34,6 +35,13 @@ export const plants = pgTable(
       .notNull()
       .references(() => species.id),
     archived: boolean("archived").notNull().default(false),
+    /** Null until the owner records any. */
+    growingConditions: jsonb("growing_conditions").$type<GrowingConditions>(),
+    /**
+     * Set when the owner didn't know when it was last watered: the Plant is due on this
+     * Watering Day until its first Watering is logged.
+     */
+    firstDueOn: date("first_due_on", { mode: "string" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("plants_owner_idx").on(t.ownerId)],

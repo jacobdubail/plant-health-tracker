@@ -147,6 +147,7 @@ describe("undo", () => {
             createdAt: new Date("2026-11-01T18:00:00Z"),
             carePlan: { intervalDays: 7, toleranceDays: 0 },
             lastWateredOn: latest?.wateredOn ?? null,
+            firstDueOn: null,
             lastCheckInAt: null,
           },
         ],

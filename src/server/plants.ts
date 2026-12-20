@@ -54,6 +54,7 @@ export async function loadPlants(ownerId: string, options: { plantIds?: string[]
       createdAt: plant.createdAt,
       carePlan: carePlans.get(plant.id) ?? null,
       lastWateredOn: lastWaterings.get(plant.id) ?? null,
+      firstDueOn: plant.firstDueOn,
       lastCheckInAt: latestCheckIns.get(plant.id)?.takenAt ?? null,
     })),
     { wateringWeekdays: settings.wateringWeekdays, timeZone: settings.timezone },
