@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { carePlanSchema, healthAssessmentSchema, recommendationSchema } from "./health";
+import { carePlanSchema, healthAssessmentSchema, healthStatusSchema, recommendationSchema } from "./health";
 import { plantSummarySchema } from "./plants";
 
 /** `POST /api/plants/[plantId]/check-ins`: a photo already uploaded under the owner's prefix. */
@@ -18,3 +18,27 @@ export const createCheckInResponseSchema = z.object({
   plant: plantSummarySchema,
 });
 export type CreateCheckInResponse = z.infer<typeof createCheckInResponseSchema>;
+
+/** One entry in a Plant's photo timeline. `photoUrl` is a short-lived signed link. */
+export const checkInTimelineEntrySchema = z.object({
+  id: z.uuid(),
+  takenAt: z.iso.datetime(),
+  status: healthStatusSchema,
+  photoUrl: z.url().nullable(),
+});
+export type CheckInTimelineEntry = z.infer<typeof checkInTimelineEntrySchema>;
+
+/** `GET /api/plants/[plantId]/check-ins`: oldest first. */
+export const checkInTimelineResponseSchema = z.object({ checkIns: z.array(checkInTimelineEntrySchema) });
+export type CheckInTimelineResponse = z.infer<typeof checkInTimelineResponseSchema>;
+
+/** `GET /api/plants/[plantId]/check-ins/[checkInId]`: the Health Assessment as written at the time. */
+export const pastCheckInResponseSchema = z.object({
+  checkIn: z.object({
+    id: z.uuid(),
+    takenAt: z.iso.datetime(),
+    photoUrl: z.url().nullable(),
+    assessment: healthAssessmentSchema,
+  }),
+});
+export type PastCheckInResponse = z.infer<typeof pastCheckInResponseSchema>;

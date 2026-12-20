@@ -1,13 +1,33 @@
 import { z } from "zod";
-import { createCheckInRequestSchema, type CreateCheckInResponse } from "@/contracts/check-ins";
+import { createCheckInRequestSchema, type CheckInTimelineResponse, type CreateCheckInResponse } from "@/contracts/check-ins";
 import type { PhotoRejection } from "@/contracts/health";
 import { requireOwner } from "@/server/auth/owner";
+import { checkInHistoryService } from "@/server/check-in-history";
 import { checkInService } from "@/server/check-ins";
 import { CheckInPhotoNotFoundError } from "@/server/check-ins/check-in-service";
 import { HealthAssessorError } from "@/server/health/health-assessor";
 import { getOwnerSettings } from "@/server/owner-settings";
 import { isOwnedPhoto } from "@/server/photos";
 import { loadPlants, PlantNotFoundError } from "@/server/plants";
+
+/** The Plant's photo timeline: Check-ins oldest first, with short-lived signed photo links. */
+export async function GET(_request: Request, ctx: RouteContext<"/api/plants/[plantId]/check-ins">): Promise<Response> {
+  const gate = await requireOwner();
+  if ("response" in gate) return gate.response;
+  const { plantId } = await ctx.params;
+  if (!z.uuid().safeParse(plantId).success) return Response.json({ error: "not-found" }, { status: 404 });
+
+  try {
+    const timeline = await checkInHistoryService().timeline(gate.ownerId, plantId);
+    const body: CheckInTimelineResponse = {
+      checkIns: timeline.map(({ takenAt, ...entry }) => ({ ...entry, takenAt: takenAt.toISOString() })),
+    };
+    return Response.json(body);
+  } catch (error) {
+    if (error instanceof PlantNotFoundError) return Response.json({ error: "not-found" }, { status: 404 });
+    throw error;
+  }
+}
 
 /** A new Check-in for a Plant; nothing is saved unless the photo is accepted. */
 export async function POST(request: Request, ctx: RouteContext<"/api/plants/[plantId]/check-ins">): Promise<Response> {
