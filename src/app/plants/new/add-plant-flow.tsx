@@ -74,7 +74,8 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
       );
       return;
     }
-    setStep({ kind: "result", result: createPlantResponseSchema.parse(body), previewUrl });
+    const result = createPlantResponseSchema.parse(body);
+    setStep({ kind: "result", result, previewUrl });
     router.refresh();
   }
 
@@ -89,7 +90,13 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
       {step.kind === "retake" && (
         <RetakePrompt rejection={step.rejection} previewUrl={step.previewUrl} onRetake={() => setStep({ kind: "pick" })} />
       )}
-      {step.kind === "result" && <FirstCheckInResult result={step.result} previewUrl={step.previewUrl} />}
+      {step.kind === "result" && (
+        <FirstCheckInResult result={step.result} previewUrl={step.previewUrl} onConfirm={() => {
+          URL.revokeObjectURL(step.previewUrl);
+          setError(null);
+          setStep({ kind: "pick" });
+        }} />
+      )}
       {step.kind === "working" && (
         <p aria-live="polite" className="text-zinc-600">
           {step.message}
@@ -202,7 +209,7 @@ function ChooseSpecies({
   );
 }
 
-function FirstCheckInResult({ result, previewUrl }: { result: CreatePlantResponse; previewUrl: string }) {
+function FirstCheckInResult({ result, previewUrl, onConfirm }: { result: CreatePlantResponse; previewUrl: string; onConfirm: () => void }) {
   const { plant, firstCheckIn } = result;
   const { assessment, carePlan, recommendations } = firstCheckIn;
   return (
@@ -263,9 +270,9 @@ function FirstCheckInResult({ result, previewUrl }: { result: CreatePlantRespons
         </div>
       )}
 
-      <Link href="/" className="rounded-full bg-green-700 px-5 py-3 text-center font-medium text-white">
-        Done
-      </Link>
+      <button type="button" onClick={onConfirm} className="rounded-full bg-green-700 px-5 py-3 text-center font-medium text-white">
+        Add another Plant
+      </button>
     </section>
   );
 }
