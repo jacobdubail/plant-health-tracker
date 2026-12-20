@@ -11,25 +11,12 @@ import {
   waterings,
   type RecommendationNote,
 } from "../db/schema";
+import { upsertSpecies } from "../species/upsert-species";
 import type { CheckInRepository } from "./check-in-service";
 
 export const drizzleCheckInRepository: CheckInRepository = {
   async createPlantWithFirstCheckIn(record) {
-    const candidate = record.species;
-    const [savedSpecies] = await db
-      .insert(species)
-      .values({
-        scientificName: candidate.scientificName,
-        authorship: candidate.authorship,
-        commonNames: candidate.commonNames,
-        gbifId: candidate.gbifId,
-        powoId: candidate.powoId,
-      })
-      .onConflictDoUpdate({
-        target: species.scientificName,
-        set: { commonNames: candidate.commonNames, gbifId: candidate.gbifId, powoId: candidate.powoId },
-      })
-      .returning({ id: species.id });
+    const speciesId = await upsertSpecies(record.species);
 
     const plantId = crypto.randomUUID();
     const checkInId = crypto.randomUUID();
@@ -42,7 +29,7 @@ export const drizzleCheckInRepository: CheckInRepository = {
         id: plantId,
         ownerId: record.ownerId,
         nickname: record.nickname,
-        speciesId: savedSpecies.id,
+        speciesId,
         growingConditions: record.growingConditions,
         firstDueOn: first.kind === "unknown" ? first.dueOn : null,
         createdAt: record.takenAt,

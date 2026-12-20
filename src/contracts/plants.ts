@@ -85,3 +85,28 @@ export const logWateringResponseSchema = z.object({
   plant: plantSummarySchema,
 });
 export type LogWateringResponse = z.infer<typeof logWateringResponseSchema>;
+
+/** The facts the owner can edit on a Plant; the next Health Assessment reads them. */
+export const plantDetailsSchema = z.object({
+  id: z.uuid(),
+  nickname: z.string(),
+  species: z.object({ scientificName: z.string(), commonNames: z.array(z.string()) }),
+  /** Null when none are recorded. */
+  growingConditions: growingConditionsSchema.nullable(),
+});
+export type PlantDetails = z.infer<typeof plantDetailsSchema>;
+
+export const plantDetailsResponseSchema = z.object({ plant: plantDetailsSchema });
+export type PlantDetailsResponse = z.infer<typeof plantDetailsResponseSchema>;
+
+/** Only the fields sent change. */
+export const updatePlantRequestSchema = z
+  .strictObject({
+    /** Blank resets it to the Species' common name. */
+    nickname: z.string().trim().max(80).optional(),
+    species: speciesCandidateSchema.optional(),
+    /** Replaces every Growing Condition; `{}` or null clears them. */
+    growingConditions: growingConditionsSchema.nullable().optional(),
+  })
+  .refine((r) => Object.keys(r).length > 0, { error: "Nothing to change" });
+export type UpdatePlantRequest = z.infer<typeof updatePlantRequestSchema>;
