@@ -1,10 +1,11 @@
 /**
  * Turns stored facts about Plants into Watering Scheduler input and back. Pure.
  *
- * A Plant with no Watering yet counts its creation date as the last Watering, until the
- * Add Plant last-watered step (#8) records a real one.
+ * A Plant with no Watering yet is due on its `firstDueOn` (the owner wasn't sure when it
+ * was last watered). Without one, as for Plants added before #8, it counts from its
+ * creation date.
  */
-import { localDateIn, type LocalDate } from "./local-date";
+import { addDays, localDateIn, type LocalDate } from "./local-date";
 import { schedule, type PlantSchedule } from "./watering-scheduler";
 
 export interface PlantFacts {
@@ -13,6 +14,8 @@ export interface PlantFacts {
   /** Current Care Plan; null only for a Plant saved before Care Plans existed. */
   carePlan: { intervalDays: number; toleranceDays: number } | null;
   lastWateredOn: LocalDate | null;
+  /** Due date to use until the first Watering; null to count from the creation date. */
+  firstDueOn: LocalDate | null;
   lastCheckInAt: Date | null;
 }
 
@@ -23,7 +26,7 @@ export interface WateringSettings {
 
 export interface PlantWateringView {
   lastWateredOn: LocalDate;
-  /** Set only when there is no recorded Watering and the creation date stands in. */
+  /** Set only when there is no recorded Watering and a stand-in date is used. */
   lastWateredAssumed: boolean;
   idealDueOn: LocalDate;
   dueOn: LocalDate;
@@ -49,7 +52,7 @@ export function planWatering(plants: readonly PlantFacts[], settings: WateringSe
               id: p.id,
               intervalDays: p.carePlan.intervalDays,
               toleranceDays: p.carePlan.toleranceDays,
-              lastWateredOn: p.lastWateredOn ?? localDateIn(p.createdAt, tz),
+              lastWateredOn: p.lastWateredOn ?? assumedLastWatering(p, p.carePlan.intervalDays, tz),
               lastCheckInOn: p.lastCheckInAt ? localDateIn(p.lastCheckInAt, tz) : null,
             },
           },
@@ -78,4 +81,12 @@ export function planWatering(plants: readonly PlantFacts[], settings: WateringSe
   }
 
   return { today: result.today, byPlant, dueToday: result.dueToday, overdue: result.overdue };
+}
+
+/**
+ * With a `firstDueOn` (a Watering Day), backdate by one interval so the ideal due date
+ * lands exactly on it and snapping keeps it there.
+ */
+function assumedLastWatering(p: PlantFacts, intervalDays: number, tz: string): LocalDate {
+  return p.firstDueOn ? addDays(p.firstDueOn, -intervalDays) : localDateIn(p.createdAt, tz);
 }

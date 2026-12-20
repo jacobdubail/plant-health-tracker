@@ -34,16 +34,36 @@ describe("listPlantsResponseSchema", () => {
 
 describe("createPlantRequestSchema", () => {
   it("allows the nickname to be omitted", () => {
-    expect(createPlantRequestSchema.safeParse({ species, photoPathname: "photos/u/a.jpg" }).success).toBe(true);
+    const request = { species, photoPathname: "photos/u/a.jpg", lastWatered: "today" };
+    expect(createPlantRequestSchema.safeParse(request).success).toBe(true);
   });
 
   it("trims the nickname", () => {
-    const parsed = createPlantRequestSchema.parse({ species, photoPathname: "p", nickname: "  Kitchen Pothos " });
+    const parsed = createPlantRequestSchema.parse({ species, photoPathname: "p", nickname: "  Kitchen Pothos ", lastWatered: "today" });
     expect(parsed.nickname).toBe("Kitchen Pothos");
   });
 
   it("rejects a confidence above 1", () => {
-    const bad = { species: { ...species, confidence: 1.2 }, photoPathname: "p" };
+    const bad = { species: { ...species, confidence: 1.2 }, photoPathname: "p", lastWatered: "today" };
+    expect(createPlantRequestSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe("createPlantRequestSchema: Add Plant answers", () => {
+  const base = { species, photoPathname: "p" };
+
+  it("requires the last-watered answer", () => {
+    expect(createPlantRequestSchema.safeParse(base).success).toBe(false);
+    expect(createPlantRequestSchema.safeParse({ ...base, lastWatered: "yesterday" }).success).toBe(false);
+  });
+
+  it("accepts partial Growing Conditions", () => {
+    const parsed = createPlantRequestSchema.parse({ ...base, lastWatered: "not-sure", growingConditions: { potSize: "small" } });
+    expect(parsed.growingConditions).toEqual({ potSize: "small" });
+  });
+
+  it("rejects an unknown Growing Conditions value", () => {
+    const bad = { ...base, lastWatered: "today", growingConditions: { light: "sunny" } };
     expect(createPlantRequestSchema.safeParse(bad).success).toBe(false);
   });
 });

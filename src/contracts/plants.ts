@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { LAST_WATERED_ANSWERS } from "@/domain/first-watering";
+import { growingConditionsSchema } from "./growing-conditions";
 import { carePlanSchema, healthAssessmentSchema, recommendationSchema } from "./health";
 import { speciesCandidateSchema } from "./species";
 
@@ -41,6 +43,9 @@ export const createPlantRequestSchema = z.object({
   nickname: z.string().trim().max(80).optional(),
   species: speciesCandidateSchema,
   photoPathname: z.string().min(1),
+  growingConditions: growingConditionsSchema.optional(),
+  /** Seeds the first Watering; "not-sure" makes the Plant due on the next Watering Day. */
+  lastWatered: z.enum(LAST_WATERED_ANSWERS),
 });
 export type CreatePlantRequest = z.infer<typeof createPlantRequestSchema>;
 

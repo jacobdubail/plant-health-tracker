@@ -29,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!parsed.success) {
     return Response.json({ error: "invalid-request", issues: parsed.error.issues }, { status: 400 });
   }
-  const { species, nickname, photoPathname } = parsed.data;
+  const { species, nickname, photoPathname, growingConditions, lastWatered } = parsed.data;
   if (!isOwnedPhoto(gate.ownerId, photoPathname)) {
     return Response.json({ error: "forbidden" }, { status: 403 });
   }
@@ -40,9 +40,12 @@ export async function POST(request: Request): Promise<Response> {
     result = await checkInService().addPlant({
       ownerId: gate.ownerId,
       timeZone: settings.timezone,
+      wateringWeekdays: settings.wateringWeekdays,
       species,
       nickname,
       photoPathname,
+      growingConditions,
+      lastWatered,
     });
   } catch (error) {
     if (error instanceof CheckInPhotoNotFoundError) return Response.json({ error: "photo-not-found" }, { status: 404 });

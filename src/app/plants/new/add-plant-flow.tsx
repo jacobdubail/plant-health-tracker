@@ -11,7 +11,9 @@ import {
   speciesCandidatesResponseSchema,
   type SpeciesCandidate,
 } from "@/contracts/species";
+import { formatDay } from "@/lib/due-label";
 import { resizeImage } from "@/lib/resize-image";
+import { GrowingConditionsFields, LastWateredField, readPlantDetails } from "./plant-details-fields";
 
 type Step =
   | { kind: "pick" }
@@ -100,8 +102,8 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
         <ChooseSpecies
           previewUrl={step.previewUrl}
           suggestions={step.suggestions}
-          onSave={(species, nickname) =>
-            savePlant({ species, nickname, photoPathname: step.photoPathname }, step.previewUrl)
+          onSave={(species, nickname, details) =>
+            savePlant({ species, nickname, photoPathname: step.photoPathname, ...details }, step.previewUrl)
           }
         />
       )}
@@ -157,7 +159,11 @@ function ChooseSpecies({
 }: {
   previewUrl: string;
   suggestions: SpeciesCandidate[];
-  onSave: (species: SpeciesCandidate, nickname: string | undefined) => Promise<void>;
+  onSave: (
+    species: SpeciesCandidate,
+    nickname: string | undefined,
+    details: ReturnType<typeof readPlantDetails>,
+  ) => Promise<void>;
 }) {
   const [selected, setSelected] = useState<SpeciesCandidate | null>(suggestions[0] ?? null);
   const [nickname, setNickname] = useState(suggestions[0] ? defaultCommonName(suggestions[0]) : "");
@@ -178,7 +184,7 @@ function ChooseSpecies({
         e.preventDefault();
         if (!selected) return;
         setSaving(true);
-        await onSave(selected, nickname.trim() || undefined);
+        await onSave(selected, nickname.trim() || undefined, readPlantDetails(e.currentTarget));
         setSaving(false);
       }}
     >
@@ -213,6 +219,9 @@ function ChooseSpecies({
         />
         <span className="text-xs text-zinc-500">Leave blank to use the common name.</span>
       </label>
+
+      <LastWateredField />
+      <GrowingConditionsFields />
 
       <button
         type="submit"
@@ -369,6 +378,12 @@ function FirstCheckInResult({ result, previewUrl }: { result: CreatePlantRespons
           {carePlan.toleranceDays > 0 && <span className="font-normal text-zinc-600"> ± {carePlan.toleranceDays}</span>}
         </p>
         <p className="mt-1 text-sm text-zinc-600">{carePlan.rationale}</p>
+        {plant.watering && (
+          <p className="mt-3 text-sm">
+            <span className="text-zinc-500">First Watering: </span>
+            <span className="font-medium">{formatDay(plant.watering.dueOn)}</span>
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-2">
