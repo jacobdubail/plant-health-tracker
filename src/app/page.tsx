@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import type { PlantSummary } from "@/contracts/plants";
 import { dueLabel, formatDay } from "@/lib/due-label";
 import { requireOwnerPage } from "@/server/auth/owner-page";
+import { careService } from "@/server/care";
 import { loadPlants } from "@/server/plants";
 import { PlantThumb } from "./plant-thumb";
 import { WateredButton } from "./watered-button";
@@ -34,7 +35,10 @@ export default function HomePage() {
 
 async function Overview() {
   const ownerId = await requireOwnerPage();
-  const { today, plants, dueToday, overdue } = await loadPlants(ownerId);
+  const [{ today, plants, dueToday, overdue }, openRecommendations] = await Promise.all([
+    loadPlants(ownerId),
+    careService().openRecommendationCount(ownerId),
+  ]);
 
   if (plants.length === 0) {
     return (
@@ -46,7 +50,7 @@ async function Overview() {
 
   return (
     <>
-      <TodayView today={today} dueToday={dueToday} overdue={overdue} />
+      <TodayView today={today} dueToday={dueToday} overdue={overdue} openRecommendations={openRecommendations} />
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">All Plants</h2>
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -59,7 +63,17 @@ async function Overview() {
   );
 }
 
-function TodayView({ today, dueToday, overdue }: { today: string; dueToday: PlantSummary[]; overdue: PlantSummary[] }) {
+function TodayView({
+  today,
+  dueToday,
+  overdue,
+  openRecommendations,
+}: {
+  today: string;
+  dueToday: PlantSummary[];
+  overdue: PlantSummary[];
+  openRecommendations: number;
+}) {
   return (
     <section aria-labelledby="today-heading" className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-2">
@@ -99,6 +113,12 @@ function TodayView({ today, dueToday, overdue }: { today: string; dueToday: Plan
           <p className="text-zinc-600">Nothing needs water today.</p>
         )}
       </div>
+
+      <p className="text-sm text-zinc-600">
+        {openRecommendations === 0
+          ? "No open Recommendations."
+          : `${openRecommendations} open ${openRecommendations === 1 ? "Recommendation" : "Recommendations"} across your Plants.`}
+      </p>
     </section>
   );
 }
