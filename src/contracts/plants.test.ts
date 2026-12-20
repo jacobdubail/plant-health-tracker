@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createPlantRequestSchema, listPlantsResponseSchema, logWateringRequestSchema } from "./plants";
+import {
+  createPlantRequestSchema,
+  listPlantsResponseSchema,
+  logWateringRequestSchema,
+  plantDetailsResponseSchema,
+  updatePlantRequestSchema,
+} from "./plants";
 import { defaultCommonName } from "./species";
 
 const species = {
@@ -85,5 +91,42 @@ describe("logWateringRequestSchema", () => {
 
   it("rejects a date that isn't YYYY-MM-DD", () => {
     expect(logWateringRequestSchema.safeParse({ wateredOn: "12/19/2026" }).success).toBe(false);
+  });
+});
+
+describe("updatePlantRequestSchema", () => {
+  it("accepts any one field", () => {
+    expect(updatePlantRequestSchema.safeParse({ nickname: "Shelf Pothos" }).success).toBe(true);
+    expect(updatePlantRequestSchema.safeParse({ species }).success).toBe(true);
+    expect(updatePlantRequestSchema.safeParse({ growingConditions: null }).success).toBe(true);
+  });
+
+  it("rejects an empty edit", () => {
+    expect(updatePlantRequestSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("rejects fields it doesn't edit", () => {
+    expect(updatePlantRequestSchema.safeParse({ nickname: "x", archived: true }).success).toBe(false);
+  });
+
+  it("trims the nickname and keeps a blank one blank", () => {
+    expect(updatePlantRequestSchema.parse({ nickname: "  " }).nickname).toBe("");
+  });
+
+  it("rejects an overlong nickname and an unknown Growing Condition", () => {
+    expect(updatePlantRequestSchema.safeParse({ nickname: "x".repeat(81) }).success).toBe(false);
+    expect(updatePlantRequestSchema.safeParse({ growingConditions: { light: "sunny" } }).success).toBe(false);
+  });
+});
+
+describe("plantDetailsResponseSchema", () => {
+  it("accepts a Plant with no Growing Conditions", () => {
+    const plant = {
+      id: crypto.randomUUID(),
+      nickname: "Kitchen Pothos",
+      species: { scientificName: "Epipremnum aureum", commonNames: [] },
+      growingConditions: null,
+    };
+    expect(plantDetailsResponseSchema.parse({ plant })).toEqual({ plant });
   });
 });
