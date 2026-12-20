@@ -55,7 +55,7 @@ export function EditPlantForm({ plant }: { plant: PlantDetails }) {
       }}
     >
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
           {error}
         </p>
       )}
@@ -70,26 +70,26 @@ export function EditPlantForm({ plant }: { plant: PlantDetails }) {
           }}
           maxLength={80}
           placeholder={defaultCommonName(shownSpecies)}
-          className="rounded-xl border border-zinc-300 px-3 py-2"
+          className="rounded-xl border border-border-strong px-3 py-2"
         />
-        <span className="text-xs text-zinc-500">Leave blank to use the common name.</span>
+        <span className="text-xs text-subtle">Leave blank to use the common name.</span>
       </label>
 
       <div className="flex flex-col gap-2">
         <span className="font-medium">Species</span>
-        <div className="flex items-start gap-3 rounded-xl border border-zinc-200 p-3">
+        <div className="flex items-start gap-3 rounded-xl border border-border p-3">
           <span className="flex flex-col">
             <span className="font-medium">{defaultCommonName(shownSpecies)}</span>
-            <span className="text-sm italic text-zinc-600">{shownSpecies.scientificName}</span>
+            <span className="text-sm italic text-muted">{shownSpecies.scientificName}</span>
           </span>
           {species && (
-            <button type="button" onClick={() => selectSpecies(null)} className="ml-auto text-sm text-zinc-600 underline">
+            <button type="button" onClick={() => selectSpecies(null)} className="ml-auto text-sm text-muted underline">
               Keep {plant.species.scientificName}
             </button>
           )}
         </div>
         <SpeciesSearch selected={species} onSelect={selectSpecies} />
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-subtle">
           Species search by{" "}
           <a href="https://plantnet.org" className="underline" target="_blank" rel="noreferrer">
             Pl@ntNet
@@ -100,7 +100,7 @@ export function EditPlantForm({ plant }: { plant: PlantDetails }) {
 
       <GrowingConditionsFields defaults={plant.growingConditions} open />
 
-      <p className="text-sm text-zinc-600">The next Check-in&apos;s Health Assessment uses these details.</p>
+      <p className="text-sm text-muted">The next Check-in&apos;s Health Assessment uses these details.</p>
 
       <button
         type="submit"

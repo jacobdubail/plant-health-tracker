@@ -82,7 +82,7 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
   return (
     <div className="flex flex-col gap-6">
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
           {error}
         </p>
       )}
@@ -98,7 +98,7 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
         }} />
       )}
       {step.kind === "working" && (
-        <p aria-live="polite" className="text-zinc-600">
+        <p aria-live="polite" className="text-muted">
           {step.message}
         </p>
       )}
@@ -111,7 +111,7 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
           }
         />
       )}
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-subtle">
         Species suggestions by{" "}
         <a href="https://plantnet.org" className="underline" target="_blank" rel="noreferrer">
           Pl@ntNet
@@ -166,7 +166,7 @@ function ChooseSpecies({
         {top ? (
           <SpeciesOption species={top} checked={selected === top} onSelect={select} highlight />
         ) : (
-          <p className="text-zinc-600">No match from the photo. Search by name below.</p>
+          <p className="text-muted">No match from the photo. Search by name below.</p>
         )}
         {alternatives.map((s) => (
           <SpeciesOption key={s.scientificName} species={s} checked={selected === s} onSelect={select} />
@@ -185,9 +185,9 @@ function ChooseSpecies({
           }}
           maxLength={80}
           placeholder={selected ? defaultCommonName(selected) : ""}
-          className="rounded-xl border border-zinc-300 px-3 py-2"
+          className="rounded-xl border border-border-strong px-3 py-2"
         />
-        <span className="text-xs text-zinc-500">Leave blank to use the common name.</span>
+        <span className="text-xs text-subtle">Leave blank to use the common name.</span>
       </label>
 
       <LastWateredField />
@@ -201,7 +201,7 @@ function ChooseSpecies({
         {saving ? "Checking its health…" : "Add Plant"}
       </button>
       {saving && (
-        <p aria-live="polite" className="-mt-3 text-center text-sm text-zinc-600">
+        <p aria-live="polite" className="-mt-3 text-center text-sm text-muted">
           Looking over the photo. This can take up to half a minute.
         </p>
       )}
@@ -219,20 +219,20 @@ function FirstCheckInResult({ result, previewUrl, onConfirm }: { result: CreateP
         <img src={previewUrl} alt="" className="size-20 rounded-2xl object-cover" />
         <div className="flex flex-col gap-1">
           <h2 className="text-xl font-semibold">{plant.nickname} added</h2>
-          <p className="text-sm italic text-zinc-600">{plant.species.scientificName}</p>
+          <p className="text-sm italic text-muted">{plant.species.scientificName}</p>
         </div>
       </div>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <h3 className="text-sm font-medium text-zinc-500">Care Plan</h3>
+      <div className="rounded-2xl bg-surface p-4 shadow-sm">
+        <h3 className="text-sm font-medium text-subtle">Care Plan</h3>
         <p className="mt-1 text-lg font-semibold">
           Water every {carePlan.intervalDays} {carePlan.intervalDays === 1 ? "day" : "days"}
-          {carePlan.toleranceDays > 0 && <span className="font-normal text-zinc-600"> ± {carePlan.toleranceDays}</span>}
+          {carePlan.toleranceDays > 0 && <span className="font-normal text-muted"> ± {carePlan.toleranceDays}</span>}
         </p>
-        <p className="mt-1 text-sm text-zinc-600">{carePlan.rationale}</p>
+        <p className="mt-1 text-sm text-muted">{carePlan.rationale}</p>
         {plant.watering && (
           <p className="mt-3 text-sm">
-            <span className="text-zinc-500">First Watering: </span>
+            <span className="text-subtle">First Watering: </span>
             <span className="font-medium">{formatDay(plant.watering.dueOn)}</span>
           </p>
         )}
@@ -243,13 +243,13 @@ function FirstCheckInResult({ result, previewUrl, onConfirm }: { result: CreateP
           <h3 className="font-medium">Health</h3>
           <HealthStatusBadge status={assessment.status} />
         </div>
-        <p className="text-zinc-700">{assessment.summary}</p>
+        <p className="text-muted">{assessment.summary}</p>
         {assessment.issues.length > 0 && (
           <ul className="flex flex-col gap-2">
             {assessment.issues.map((issue, i) => (
-              <li key={i} className="rounded-xl border border-zinc-200 bg-white p-3">
+              <li key={i} className="rounded-xl border border-border bg-surface p-3">
                 <p className="font-medium">{issue.title}</p>
-                <p className="text-sm text-zinc-600">{issue.detail}</p>
+                <p className="text-sm text-muted">{issue.detail}</p>
               </li>
             ))}
           </ul>
@@ -261,9 +261,9 @@ function FirstCheckInResult({ result, previewUrl, onConfirm }: { result: CreateP
           <h3 className="font-medium">Recommendations</h3>
           <ul className="flex flex-col gap-2">
             {recommendations.map((r) => (
-              <li key={r.id} className="rounded-xl border border-green-200 bg-green-50 p-3">
+              <li key={r.id} className="rounded-xl border border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/40 p-3">
                 <p className="font-medium">{r.title}</p>
-                <p className="text-sm text-zinc-700">{r.detail}</p>
+                <p className="text-sm text-muted">{r.detail}</p>
               </li>
             ))}
           </ul>

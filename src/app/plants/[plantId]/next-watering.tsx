@@ -7,8 +7,8 @@ export function NextWatering({ plant, watering, today }: { plant: PlantSummary; 
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex flex-col">
-        <span className={overdue ? "font-medium text-red-700" : ""}>{dueLabel(watering.dueOn, today)}</span>
-        <span className="text-sm text-zinc-500">
+        <span className={overdue ? "font-medium text-danger" : ""}>{dueLabel(watering.dueOn, today)}</span>
+        <span className="text-sm text-subtle">
           Every {watering.intervalDays} days, ±{watering.toleranceDays}
           {watering.offDay && " · keeps its own date (misses every Watering Day)"}
         </span>

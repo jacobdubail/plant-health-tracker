@@ -24,7 +24,7 @@ export function BeforeAfterSlider({ before, after }: { before: SliderPhoto; afte
 
   return (
     <div
-      className="relative aspect-square w-full touch-pan-y select-none overflow-hidden rounded-2xl bg-zinc-100 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green-700 has-[:focus-visible]:ring-offset-2"
+      className="relative aspect-square w-full touch-pan-y select-none overflow-hidden rounded-2xl bg-surface-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green-700 has-[:focus-visible]:ring-offset-2"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         moveTo(event);
@@ -67,6 +67,6 @@ function Photo({ photo }: { photo: SliderPhoto }) {
     // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link to a private photo
     <img src={photo.url} alt={photo.label} draggable={false} className="absolute inset-0 size-full object-cover" />
   ) : (
-    <div className="absolute inset-0 flex items-center justify-center text-sm text-zinc-500">Photo unavailable</div>
+    <div className="absolute inset-0 flex items-center justify-center text-sm text-subtle">Photo unavailable</div>
   );
 }

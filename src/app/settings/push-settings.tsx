@@ -104,16 +104,16 @@ export function PushSettings({ vapidPublicKey }: { vapidPublicKey: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      {status.kind === "checking" && <p className="text-zinc-500">Checking this device…</p>}
+      {status.kind === "checking" && <p className="text-subtle">Checking this device…</p>}
       {status.kind === "unsupported" && (
-        <p className="text-zinc-600">This browser can&apos;t receive push notifications.</p>
+        <p className="text-muted">This browser can&apos;t receive push notifications.</p>
       )}
       {status.kind === "blocked" && (
-        <p className="text-zinc-600">Notifications are blocked for this site. Allow them in the browser&apos;s site settings.</p>
+        <p className="text-muted">Notifications are blocked for this site. Allow them in the browser&apos;s site settings.</p>
       )}
       {status.kind === "off" && (
         <>
-          <p className="text-zinc-600">Get a reminder at 8:30am on days with Plants to water.</p>
+          <p className="text-muted">Get a reminder at 8:30am on days with Plants to water.</p>
           <button onClick={enable} disabled={busy} className="self-start rounded-full bg-green-700 px-4 py-2 font-medium text-white disabled:opacity-50">
             Turn on for this device
           </button>
@@ -121,19 +121,19 @@ export function PushSettings({ vapidPublicKey }: { vapidPublicKey: string }) {
       )}
       {status.kind === "on" && (
         <>
-          <p className="text-zinc-600">Notifications are on for this device.</p>
+          <p className="text-muted">Notifications are on for this device.</p>
           <div className="flex flex-wrap gap-2">
-            <button onClick={sendTest} disabled={busy} className="rounded-full bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-50">
+            <button onClick={sendTest} disabled={busy} className="rounded-full bg-foreground px-4 py-2 font-medium text-background disabled:opacity-50">
               Send test notification
             </button>
-            <button onClick={disable} disabled={busy} className="rounded-full border border-zinc-300 px-4 py-2 font-medium disabled:opacity-50">
+            <button onClick={disable} disabled={busy} className="rounded-full border border-border-strong px-4 py-2 font-medium disabled:opacity-50">
               Turn off
             </button>
           </div>
         </>
       )}
       {message && (
-        <p aria-live="polite" className="text-sm text-zinc-700">
+        <p aria-live="polite" className="text-sm text-muted">
           {message}
         </p>
       )}

@@ -10,7 +10,7 @@ export function PlantHeader({ plant, children }: { plant: PlantSummary; children
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">{plant.nickname}</h1>
-          <p className="italic text-zinc-600">{plant.species.scientificName}</p>
+          <p className="italic text-muted">{plant.species.scientificName}</p>
         </div>
         {children}
       </div>

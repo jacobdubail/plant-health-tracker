@@ -39,9 +39,9 @@ export function WateringForm({ total, children }: { total: number; children: Rea
 
   return (
     <form onSubmit={submit} onChange={(e) => setTicked(tickedPlantIds(e.currentTarget).length)} className="flex flex-col gap-4">
-      <ul className="flex flex-col divide-y divide-zinc-100">{children}</ul>
+      <ul className="flex flex-col divide-y divide-border">{children}</ul>
       {state === "error" && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           Couldn&apos;t log the Waterings. Try again; a day already logged won&apos;t be doubled.
         </p>
       )}

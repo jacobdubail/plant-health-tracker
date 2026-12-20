@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { RowsSkeleton } from "@/components/skeleton";
 import type { PlantSummary } from "@/contracts/plants";
 import { dueLabel } from "@/lib/due-label";
 import { requireOwnerPage } from "@/server/auth/owner-page";
@@ -13,11 +14,11 @@ export default function WaterAllDuePage() {
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 sm:p-8">
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Watered all due</h1>
-        <Link href="/" className="text-sm text-zinc-600 underline">
+        <Link href="/" className="text-sm text-muted underline">
           Cancel
         </Link>
       </header>
-      <Suspense fallback={<p className="text-zinc-500">Loading Plants…</p>}>
+      <Suspense fallback={<RowsSkeleton label="Loading Plants…" />}>
         <DuePlants />
       </Suspense>
     </main>
@@ -31,7 +32,7 @@ async function DuePlants() {
 
   if (due.length === 0) {
     return (
-      <p className="text-zinc-600">
+      <p className="text-muted">
         Nothing needs water today.{" "}
         <Link href="/" className="underline">
           Back to Plants
@@ -59,7 +60,7 @@ function DuePlantOption({ plant, today }: { plant: PlantSummary; today: string }
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{plant.nickname}</span>
           {overdue && plant.watering && (
-            <span className="text-sm font-medium text-red-700">{dueLabel(plant.watering.dueOn, today)}</span>
+            <span className="text-sm font-medium text-danger">{dueLabel(plant.watering.dueOn, today)}</span>
           )}
         </span>
       </label>

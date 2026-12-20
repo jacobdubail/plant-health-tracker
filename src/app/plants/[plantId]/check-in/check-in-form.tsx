@@ -54,7 +54,7 @@ export function CheckInForm({ plantId, photoPrefix }: { plantId: string; photoPr
   switch (state.kind) {
     case "working":
       return (
-        <p aria-live="polite" className="text-zinc-600">
+        <p aria-live="polite" className="text-muted">
           {state.message}
         </p>
       );
@@ -64,7 +64,7 @@ export function CheckInForm({ plantId, photoPrefix }: { plantId: string; photoPr
       return (
         <div className="flex flex-col gap-6">
           {state.error && (
-            <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+            <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
               {state.error}
             </p>
           )}

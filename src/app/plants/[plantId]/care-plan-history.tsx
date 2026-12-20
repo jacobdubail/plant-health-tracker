@@ -3,9 +3,9 @@ import { describeCarePlanHistory, type CarePlanRevisionEntry } from "@/lib/care-
 
 /** Every Care Plan revision, newest first: what changed and why. */
 export function CarePlanHistory({ revisions }: { revisions: CarePlanRevisionEntry[] }) {
-  if (revisions.length === 0) return <p className="text-zinc-600">No Care Plan yet.</p>;
+  if (revisions.length === 0) return <p className="text-muted">No Care Plan yet.</p>;
   return (
-    <ol className="flex flex-col divide-y divide-zinc-100">
+    <ol className="flex flex-col divide-y divide-border">
       {describeCarePlanHistory(revisions).map((line, i) => (
         <li key={i} className="flex flex-col py-2">
           <span>
@@ -14,7 +14,7 @@ export function CarePlanHistory({ revisions }: { revisions: CarePlanRevisionEntr
             </time>
             : {line.change}
           </span>
-          <span className="text-sm text-zinc-600">{line.rationale}</span>
+          <span className="text-sm text-muted">{line.rationale}</span>
         </li>
       ))}
     </ol>

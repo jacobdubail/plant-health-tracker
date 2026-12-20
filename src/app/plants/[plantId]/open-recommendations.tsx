@@ -20,9 +20,9 @@ export function OpenRecommendations({
   /** Done and Dismiss; left out for an Archived Plant. */
   actions?: (recommendation: OpenRecommendationView) => ReactNode;
 }) {
-  if (recommendations.length === 0) return <p className="text-zinc-600">No open Recommendations.</p>;
+  if (recommendations.length === 0) return <p className="text-muted">No open Recommendations.</p>;
   return (
-    <ul className="flex flex-col divide-y divide-zinc-100">
+    <ul className="flex flex-col divide-y divide-border">
       {recommendations.map((r) => (
         <li key={r.id} className="flex flex-col gap-2 py-3">
           <div>
@@ -30,16 +30,16 @@ export function OpenRecommendations({
               <p className="font-medium">{r.title}</p>
               {r.looksResolved && <LooksResolvedBadge />}
             </div>
-            <p className="text-sm text-zinc-600">{r.detail}</p>
+            <p className="text-sm text-muted">{r.detail}</p>
           </div>
           {r.notes.length > 0 && (
-            <ul className="flex flex-col gap-1 border-l-2 border-zinc-200 pl-3 text-sm">
+            <ul className="flex flex-col gap-1 border-l-2 border-border pl-3 text-sm">
               {r.notes.map((n, i) => (
                 <li key={`${n.checkInId}-${i}`}>
-                  <time dateTime={n.on} className="text-zinc-500">
+                  <time dateTime={n.on} className="text-subtle">
                     {formatDay(n.on)}
                   </time>
-                  <span className="text-zinc-500"> · </span>
+                  <span className="text-subtle"> · </span>
                   {n.note}
                 </li>
               ))}

@@ -16,15 +16,15 @@ export function SpeciesOption({
 }) {
   return (
     <label
-      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${checked ? "border-green-700 bg-green-50" : "border-zinc-200 bg-background"}`}
+      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${checked ? "border-green-700 bg-green-50 dark:bg-green-950/40" : "border-border bg-background"}`}
     >
       <input type="radio" name="species" checked={checked} onChange={() => onSelect(species)} className="mt-1" />
       <span className="flex flex-col">
         <span className={highlight ? "font-semibold" : "font-medium"}>{defaultCommonName(species)}</span>
-        <span className="text-sm italic text-zinc-600">{species.scientificName}</span>
+        <span className="text-sm italic text-muted">{species.scientificName}</span>
       </span>
       {species.confidence !== null && (
-        <span className="ml-auto text-sm tabular-nums text-zinc-600">{Math.round(species.confidence * 100)}%</span>
+        <span className="ml-auto text-sm tabular-nums text-muted">{Math.round(species.confidence * 100)}%</span>
       )}
     </label>
   );
@@ -68,13 +68,13 @@ export function SpeciesSearch({
           }}
           placeholder="e.g. Epipremnum aureum"
           aria-label="Scientific name"
-          className="flex-1 rounded-xl border border-zinc-300 px-3 py-2"
+          className="flex-1 rounded-xl border border-border-strong px-3 py-2"
         />
-        <button type="button" onClick={search} disabled={searching} className="rounded-xl bg-zinc-900 px-4 text-white">
+        <button type="button" onClick={search} disabled={searching} className="rounded-xl bg-foreground px-4 text-background">
           {searching ? "…" : "Search"}
         </button>
       </div>
-      {results?.length === 0 && <p className="text-sm text-zinc-600">No Species found.</p>}
+      {results?.length === 0 && <p className="text-sm text-muted">No Species found.</p>}
       {results?.map((s) => (
         <SpeciesOption
           key={s.scientificName}

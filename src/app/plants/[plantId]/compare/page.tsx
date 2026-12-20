@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PhotoPageSkeleton } from "@/components/skeleton";
 import { z } from "zod";
 import { healthStatusLabel } from "@/components/health-status";
 import { Section } from "@/components/section";
@@ -20,7 +21,7 @@ type Props = PageProps<"/plants/[plantId]/compare">;
 export default function ComparePage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 sm:p-8 lg:max-w-6xl">
-      <Suspense fallback={<p className="text-zinc-500">Loading Check-ins…</p>}>
+      <Suspense fallback={<PhotoPageSkeleton label="Loading Check-ins…" />}>
         <Compare params={params} searchParams={searchParams} />
       </Suspense>
     </main>
@@ -46,7 +47,7 @@ async function Compare({ params, searchParams }: Props) {
 
   const back = (text: string) => (
     <nav>
-      <Link href={`/plants/${plantId}`} className="text-sm text-zinc-600 underline">
+      <Link href={`/plants/${plantId}`} className="text-sm text-muted underline">
         ← {text}
       </Link>
     </nav>
@@ -57,7 +58,7 @@ async function Compare({ params, searchParams }: Props) {
       <>
         {back("Back to Plant")}
         <h1 className="text-2xl font-semibold">Compare Check-ins</h1>
-        <p className="text-zinc-600">Comparing needs at least two Check-ins.</p>
+        <p className="text-muted">Comparing needs at least two Check-ins.</p>
       </>
     );
   }
@@ -114,9 +115,9 @@ function CheckInSelect({
   labelOf: (takenAt: Date) => string;
 }) {
   return (
-    <label className="flex min-w-36 flex-1 flex-col gap-1 text-sm text-zinc-600">
+    <label className="flex min-w-36 flex-1 flex-col gap-1 text-sm text-muted">
       {label}
-      <select name={name} defaultValue={selected} className="rounded-lg border border-zinc-300 bg-background px-3 py-2 text-base text-foreground">
+      <select name={name} defaultValue={selected} className="rounded-lg border border-border-strong bg-background px-3 py-2 text-base text-foreground">
         {timeline.map((c) => (
           <option key={c.id} value={c.id}>
             {labelOf(c.takenAt)} · {healthStatusLabel(c.status)}
