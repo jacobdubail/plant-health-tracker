@@ -4,7 +4,10 @@ import { decideOwner, type OwnerDecision } from "./owner-policy";
 
 export async function getOwnerDecision(): Promise<OwnerDecision> {
   const { userId } = await auth();
-  return decideOwner(userId, process.env.OWNER_USER_ID);
+  return decideOwner(userId, {
+    ownerUserId: process.env.OWNER_USER_ID,
+    ownerDataId: process.env.OWNER_DATA_ID,
+  });
 }
 
 /** For route handlers: the owner's id, or a 401/403 JSON response. */

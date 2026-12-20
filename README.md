@@ -27,4 +27,4 @@ pnpm dev
 
 ## Access
 
-Sign-in is Clerk with GitHub only, restricted to an allowlist. As a second lock, the app serves data only to the Clerk user in `OWNER_USER_ID` and fails closed when it is unset. Route handlers return 401 when signed out and 403 for any other account.
+Sign-in is Clerk with GitHub only. The development instance also has an allowlist; production's Clerk plan does not include one, so there any GitHub account can sign in to Clerk. The app serves data only to the Clerk user in `OWNER_USER_ID` and fails closed when it is unset. Rows and blob paths are keyed by `OWNER_DATA_ID` when set (production, whose Clerk user id differs from dev's), otherwise by the Clerk user id. Route handlers return 401 when signed out and 403 for any other account.
