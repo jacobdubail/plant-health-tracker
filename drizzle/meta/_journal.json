@@ -43,6 +43,13 @@
       "when": 1797728058336,
       "tag": "0005_soft_romulus",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797731487839,
+      "tag": "0006_wandering_plazm",
+      "breakpoints": true
     }
   ]
 }

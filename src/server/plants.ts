@@ -18,6 +18,8 @@ export interface PlantsOverview {
   dueToday: PlantSummary[];
   /** Most overdue first. */
   overdue: PlantSummary[];
+  /** Plants whose Check-in Reminder is due today (Watering Days only). */
+  checkInRemindersDue: PlantSummary[];
 }
 
 /** The owner's active Plants with their Watering schedule, in the owner's timezone. */
@@ -38,7 +40,7 @@ export async function loadPlants(ownerId: string, options: { plantIds?: string[]
     .orderBy(asc(plants.createdAt));
 
   const today = localDateIn(now, settings.timezone);
-  if (rows.length === 0) return { today, plants: [], dueToday: [], overdue: [] };
+  if (rows.length === 0) return { today, plants: [], dueToday: [], overdue: [], checkInRemindersDue: [] };
 
   const ids = rows.map((r) => r.plant.id);
   const [latestCheckIns, carePlans, lastWaterings] = await Promise.all([
@@ -78,7 +80,13 @@ export async function loadPlants(ownerId: string, options: { plantIds?: string[]
   }
 
   const pick = (plantIds: string[]) => plantIds.map((id) => summaries.get(id)!);
-  return { today, plants: [...summaries.values()], dueToday: pick(plan.dueToday), overdue: pick(plan.overdue) };
+  return {
+    today,
+    plants: [...summaries.values()],
+    dueToday: pick(plan.dueToday),
+    overdue: pick(plan.overdue),
+    checkInRemindersDue: pick(plan.checkInRemindersDue),
+  };
 }
 
 export async function listPlants(ownerId: string): Promise<PlantSummary[]> {
