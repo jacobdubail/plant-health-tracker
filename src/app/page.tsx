@@ -11,7 +11,7 @@ import { WateredButton } from "./watered-button";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 p-4 sm:p-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 p-4 sm:p-8 lg:max-w-6xl">
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Plants</h1>
         <div className="flex items-center gap-4">
@@ -48,18 +48,19 @@ async function Overview() {
     );
   }
 
+  // Desktop: Today on the left, All Plants on the right.
   return (
-    <>
+    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
       <TodayView today={today} dueToday={dueToday} overdue={overdue} openRecommendations={openRecommendations} />
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">All Plants</h2>
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {plants.map((plant) => (
             <PlantCard key={plant.id} plant={plant} today={today} />
           ))}
         </ul>
       </section>
-    </>
+    </div>
   );
 }
 

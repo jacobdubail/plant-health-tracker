@@ -22,7 +22,7 @@ import { WateringHistory } from "./watering-history";
 
 export default function PlantPage({ params }: PageProps<"/plants/[plantId]">) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 sm:p-8">
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 sm:p-8 lg:max-w-6xl">
       <nav>
         <Link href="/" className="text-sm text-zinc-600 underline">
           ← Plants
@@ -76,41 +76,59 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
   ]);
   if (!plant || !history || !notes || !openRecommendations || !timeline) notFound();
 
+  // Phones: one column in the order below. Desktop: photo, Check-ins and comparison on the
+  // left, the Health Assessment and care history on the right. The columns are `contents`
+  // below `lg`, and `max-lg:order-*` restores the phone order across them.
   return (
-    <>
-      <PlantHeader plant={plant} />
-      <Link
-        href={`/plants/${plant.id}/check-in`}
-        className="rounded-full bg-green-700 px-5 py-3 text-center font-medium text-white"
-      >
-        New Check-in
-      </Link>
-      {assessment && (
-        <Section title="Health">
-          <Health assessment={assessment} />
-        </Section>
-      )}
-      <Section title="Check-ins">
-        <PhotoTimeline plantId={plant.id} checkIns={timeline} />
-      </Section>
-      {plant.watering && (
-        <Section title="Next Watering">
-          <NextWatering plant={plant} watering={plant.watering} today={today} />
-        </Section>
-      )}
-      <Section title="Recommendations">
-        <OpenRecommendations plantId={plant.id} recommendations={openRecommendations} />
-      </Section>
-      <Section title="Care Notes">
-        <CareNotes plantId={plant.id} notes={notes} />
-      </Section>
-      <Section title="Care Plan">
-        <CarePlanHistory revisions={revisions} />
-      </Section>
-      <Section title="Watering history">
-        <WateringHistory plant={plant} history={history} />
-      </Section>
-    </>
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
+        <PlantHeader plant={plant} />
+        <Link
+          href={`/plants/${plant.id}/check-in`}
+          className="rounded-full bg-green-700 px-5 py-3 text-center font-medium text-white"
+        >
+          New Check-in
+        </Link>
+        <div className="flex flex-col max-lg:order-2">
+          <Section title="Check-ins">
+            <PhotoTimeline plantId={plant.id} checkIns={timeline} />
+            {timeline.length >= 2 && (
+              <Link href={`/plants/${plant.id}/compare`} className="self-start text-sm font-medium text-green-800 underline">
+                Compare before and after
+              </Link>
+            )}
+          </Section>
+        </div>
+      </div>
+      <div className="contents lg:flex lg:flex-col lg:gap-6">
+        {assessment && (
+          <div className="flex flex-col max-lg:order-1">
+            <Section title="Health">
+              <Health assessment={assessment} />
+            </Section>
+          </div>
+        )}
+        <div className="flex flex-col gap-6 max-lg:order-3">
+          {plant.watering && (
+            <Section title="Next Watering">
+              <NextWatering plant={plant} watering={plant.watering} today={today} />
+            </Section>
+          )}
+          <Section title="Recommendations">
+            <OpenRecommendations plantId={plant.id} recommendations={openRecommendations} />
+          </Section>
+          <Section title="Care Notes">
+            <CareNotes plantId={plant.id} notes={notes} />
+          </Section>
+          <Section title="Care Plan">
+            <CarePlanHistory revisions={revisions} />
+          </Section>
+          <Section title="Watering history">
+            <WateringHistory plant={plant} history={history} />
+          </Section>
+        </div>
+      </div>
+    </div>
   );
 }
 
