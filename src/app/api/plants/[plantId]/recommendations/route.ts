@@ -13,7 +13,14 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/plants/[pla
   try {
     const open = await careService().openRecommendations(gate.ownerId, plantId);
     const body: OpenRecommendationsResponse = {
-      recommendations: open.map(({ id, title, detail }) => ({ id, title, detail, status: "open", looksResolved: false })),
+      recommendations: open.map(({ id, title, detail, looksResolved, notes }) => ({
+        id,
+        title,
+        detail,
+        status: "open",
+        looksResolved,
+        notes: notes.map((n) => ({ checkInId: n.checkInId, note: n.note, at: n.at.toISOString() })),
+      })),
     };
     return Response.json(body);
   } catch (error) {

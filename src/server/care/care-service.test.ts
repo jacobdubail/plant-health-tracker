@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PlantNotFoundError } from "../waterings/watering-service";
 import {
+  type AssessorNoteRecord,
   type CareNoteRecord,
   type CareRepository,
   createCareService,
@@ -23,6 +24,8 @@ interface FakeRec {
   status: "open" | "done" | "dismissed";
   closedAt: Date | null;
   createdAt: Date;
+  looksResolved?: boolean;
+  notes?: AssessorNoteRecord[];
 }
 interface FakeNote {
   id: string;
@@ -42,7 +45,16 @@ const plants: FakePlant[] = [
 function fakeRepository() {
   const day = (d: number) => new Date(Date.UTC(2026, 11, d, 18));
   const recs: FakeRec[] = [
-    { id: "repot", plantId: "pothos", title: "Repot", status: "open", closedAt: null, createdAt: day(3) },
+    {
+      id: "repot",
+      plantId: "pothos",
+      title: "Repot",
+      status: "open",
+      closedAt: null,
+      createdAt: day(3),
+      looksResolved: true,
+      notes: [{ checkInId: "check-in-2", note: "Still root-bound, more urgent.", at: day(10) }],
+    },
     { id: "vent", plantId: "pothos", title: "Move from vent", status: "open", closedAt: null, createdAt: day(1) },
     { id: "old", plantId: "pothos", title: "Fertilize", status: "done", closedAt: day(5), createdAt: day(1) },
     { id: "mist", plantId: "fern", title: "Mist", status: "open", closedAt: null, createdAt: day(2) },
@@ -61,7 +73,7 @@ function fakeRepository() {
       return recs
         .filter((r) => r.plantId === plantId && r.status === "open")
         .sort((a, b) => +a.createdAt - +b.createdAt)
-        .map(({ id, title, createdAt }) => ({ id, title, detail: "", createdAt }));
+        .map(({ id, title, createdAt, looksResolved = false, notes = [] }) => ({ id, title, detail: "", createdAt, looksResolved, notes }));
     },
     async closeRecommendation({ ownerId, plantId, recommendationId, status, closedAt, note }) {
       const rec = recs.find((r) => r.id === recommendationId && r.plantId === plantId && r.status === "open");
@@ -107,6 +119,15 @@ describe("open Recommendations", () => {
     const { service } = setup();
     await expect(service.openRecommendations(OWNER, "dead-cactus")).rejects.toThrow(PlantNotFoundError);
     await expect(service.openRecommendations(OWNER, "theirs")).rejects.toThrow(PlantNotFoundError);
+  });
+
+  it("includes Assessor notes and the looks-resolved flag, and stays open until the owner acts", async () => {
+    const { service } = setup();
+    const repot = (await service.openRecommendations(OWNER, "pothos")).find((r) => r.id === "repot");
+    expect(repot).toMatchObject({ looksResolved: true, notes: [{ checkInId: "check-in-2", note: "Still root-bound, more urgent." }] });
+
+    await service.dismiss(OWNER, "pothos", "repot");
+    expect((await service.openRecommendations(OWNER, "pothos")).map((r) => r.id)).toEqual(["vent"]);
   });
 
   it("counts open Recommendations across the owner's active Plants only", async () => {

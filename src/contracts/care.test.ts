@@ -4,6 +4,7 @@ import {
   closeRecommendationResponseSchema,
   completeRecommendationRequestSchema,
   createCareNoteRequestSchema,
+  openRecommendationsResponseSchema,
 } from "./care";
 
 const id = () => crypto.randomUUID();
@@ -43,5 +44,18 @@ describe("closeRecommendationResponseSchema", () => {
 
   it("does not allow closing back to open", () => {
     expect(closeRecommendationResponseSchema.safeParse({ recommendation: { ...recommendation, status: "open" }, careNote: null }).success).toBe(false);
+  });
+});
+
+describe("openRecommendationsResponseSchema", () => {
+  const rec = { id: id(), title: "Repot", detail: "Roots are circling.", status: "open", looksResolved: true } as const;
+
+  it("carries Assessor notes on each Recommendation", () => {
+    const body = { recommendations: [{ ...rec, notes: [{ checkInId: id(), note: "More urgent.", at: "2026-12-19T18:00:00.000Z" }] }] };
+    expect(openRecommendationsResponseSchema.parse(body)).toEqual(body);
+  });
+
+  it("requires notes, even when empty", () => {
+    expect(openRecommendationsResponseSchema.safeParse({ recommendations: [rec] }).success).toBe(false);
   });
 });

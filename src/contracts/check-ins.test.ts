@@ -6,7 +6,7 @@ const response: CreateCheckInResponse = {
   checkIn: { id: crypto.randomUUID(), takenAt: "2026-12-19T18:00:00.000Z" },
   assessment: { status: "ok", summary: "Fine.", issues: [], comparison: "Two new leaves since Dec 3." },
   carePlanRevision: { intervalDays: 10, toleranceDays: 3, rationale: "Winter, slower growth." },
-  recommendations: [{ id: crypto.randomUUID(), title: "Repot", detail: "Roots are circling.", status: "open", looksResolved: false }],
+  recommendations: [{ id: crypto.randomUUID(), title: "Repot", detail: "Roots are circling.", status: "open", looksResolved: false, notes: [] }],
   plant: {
     id: crypto.randomUUID(),
     nickname: "Kitchen Pothos",

@@ -1,20 +1,51 @@
-import type { OpenRecommendationRecord } from "@/server/care/care-service";
+import type { LocalDate } from "@/domain/local-date";
+import { formatDay } from "@/lib/due-label";
 import { RecommendationActions } from "./recommendation-actions";
 
-/** Open Recommendations, oldest first, each with Done and Dismiss. */
-export function OpenRecommendations({ plantId, recommendations }: { plantId: string; recommendations: OpenRecommendationRecord[] }) {
+export interface OpenRecommendationView {
+  id: string;
+  title: string;
+  detail: string;
+  looksResolved: boolean;
+  /** Notes later Health Assessments added, oldest first, dated in the owner's timezone. */
+  notes: { checkInId: string; note: string; on: LocalDate }[];
+}
+
+/** Open Recommendations, oldest first, each with Assessor notes and Done and Dismiss. */
+export function OpenRecommendations({ plantId, recommendations }: { plantId: string; recommendations: OpenRecommendationView[] }) {
   if (recommendations.length === 0) return <p className="text-zinc-600">No open Recommendations.</p>;
   return (
     <ul className="flex flex-col divide-y divide-zinc-100">
       {recommendations.map((r) => (
         <li key={r.id} className="flex flex-col gap-2 py-3">
           <div>
-            <p className="font-medium">{r.title}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-medium">{r.title}</p>
+              {r.looksResolved && <LooksResolvedBadge />}
+            </div>
             <p className="text-sm text-zinc-600">{r.detail}</p>
           </div>
+          {r.notes.length > 0 && (
+            <ul className="flex flex-col gap-1 border-l-2 border-zinc-200 pl-3 text-sm">
+              {r.notes.map((n, i) => (
+                <li key={`${n.checkInId}-${i}`}>
+                  <time dateTime={n.on} className="text-zinc-500">
+                    {formatDay(n.on)}
+                  </time>
+                  <span className="text-zinc-500"> · </span>
+                  {n.note}
+                </li>
+              ))}
+            </ul>
+          )}
           <RecommendationActions plantId={plantId} recommendationId={r.id} title={r.title} />
         </li>
       ))}
     </ul>
   );
+}
+
+/** The latest Health Assessment thinks it's done; the owner still marks it done or dismisses it. */
+function LooksResolvedBadge() {
+  return <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-900">Looks resolved</span>;
 }

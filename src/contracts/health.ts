@@ -25,12 +25,24 @@ export const carePlanSchema = z.object({
 export type CarePlan = z.infer<typeof carePlanSchema>;
 
 export const RECOMMENDATION_STATUSES = ["open", "done", "dismissed"] as const;
+
+/** A note a later Health Assessment added to an open Recommendation. */
+export const recommendationNoteSchema = z.object({
+  checkInId: z.uuid(),
+  note: z.string(),
+  at: z.iso.datetime(),
+});
+export type RecommendationNoteView = z.infer<typeof recommendationNoteSchema>;
+
 export const recommendationSchema = z.object({
   id: z.uuid(),
   title: z.string(),
   detail: z.string(),
   status: z.enum(RECOMMENDATION_STATUSES),
+  /** A Health Assessment thinks it's resolved. It stays open until the owner acts. */
   looksResolved: z.boolean(),
+  /** Oldest first. */
+  notes: z.array(recommendationNoteSchema),
 });
 export type RecommendationView = z.infer<typeof recommendationSchema>;
 

@@ -4,11 +4,22 @@
  */
 import { PlantNotFoundError } from "../waterings/watering-service";
 
+/** A note a Health Assessment added to an open Recommendation. */
+export interface AssessorNoteRecord {
+  checkInId: string;
+  note: string;
+  at: Date;
+}
+
 export interface OpenRecommendationRecord {
   id: string;
   title: string;
   detail: string;
   createdAt: Date;
+  /** Set by a Health Assessment; sticky until the owner marks it done or dismisses it. */
+  looksResolved: boolean;
+  /** Oldest first. */
+  notes: AssessorNoteRecord[];
 }
 
 export interface CareNoteRecord {

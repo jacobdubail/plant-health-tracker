@@ -62,6 +62,10 @@ export interface NewCheckInRecord {
   /** Appended to the Care Plan history; null keeps the current plan. */
   carePlanRevision: CarePlan | null;
   recommendations: { title: string; detail: string }[];
+  /** Appended to each open Recommendation's notes, stamped with this Check-in and `takenAt`. */
+  recommendationNotes: { recommendationId: string; note: string }[];
+  /** Open Recommendations to flag "looks resolved". They stay open until the owner acts. */
+  looksResolved: string[];
 }
 
 export interface SavedCheckIn {
@@ -77,7 +81,10 @@ export interface CheckInRepository {
   createPlantWithFirstCheckIn(record: NewPlantRecord): Promise<SavedNewPlant>;
   /** Null unless the Plant is the owner's and active. */
   loadCheckInContext(ownerId: string, plantId: string): Promise<CheckInContext | null>;
-  /** Saves the Check-in, its Health Assessment, any Care Plan revision and new Recommendations atomically. */
+  /**
+   * Saves the Check-in, its Health Assessment, any Care Plan revision, new Recommendations,
+   * notes on open ones and "looks resolved" flags atomically. Never closes a Recommendation.
+   */
   saveCheckIn(record: NewCheckInRecord): Promise<SavedCheckIn>;
 }
 
@@ -260,8 +267,9 @@ export function createCheckInService({
     /**
      * A later Check-in from the Plant page. It is judged against the previous Check-in,
      * and a Care Plan revision in its Assessment takes effect as soon as it is saved.
-     * Assessor notes on open Recommendations and "looks resolved" flags are not saved
-     * here (#14).
+     * The Assessment maintains the open Recommendations rather than growing the list: it
+     * can't repeat one, it can add a note to one, and it can flag one "looks resolved".
+     * The flag is sticky; only the owner closes a Recommendation (done or dismiss).
      */
     async checkIn(input: CheckInInput): Promise<CheckInResult> {
       const [context, photo] = await Promise.all([
@@ -297,6 +305,8 @@ export function createCheckInService({
         comparison: assessment.comparison,
       };
       const openTitles = context.openRecommendations.map((r) => r.title);
+      // The Assessor adapter already filters to open ids; this keeps the service honest on its own.
+      const openIds = new Set(context.openRecommendations.map((r) => r.id));
       const saved = await repository.saveCheckIn({
         plantId: input.plantId,
         photoPathname: input.photoPathname,
@@ -304,6 +314,10 @@ export function createCheckInService({
         assessment: { ...view, model: assessorModel },
         carePlanRevision: assessment.carePlanRevision,
         recommendations: dedupeByTitle(assessment.newRecommendations, openTitles),
+        recommendationNotes: assessment.recommendationNotes
+          .map((n) => ({ recommendationId: n.recommendationId, note: n.note.trim() }))
+          .filter((n) => n.note && openIds.has(n.recommendationId)),
+        looksResolved: [...new Set(assessment.looksResolved)].filter((id) => openIds.has(id)),
       });
 
       return {
