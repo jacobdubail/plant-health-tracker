@@ -23,7 +23,11 @@ export interface PlantsOverview {
 }
 
 /** The owner's active Plants with their Watering schedule, in the owner's timezone. */
-export async function loadPlants(ownerId: string, options: { plantIds?: string[]; now?: Date } = {}): Promise<PlantsOverview> {
+export async function loadPlants(
+  ownerId: string,
+  /** `photos: false` skips signing photo links (photoUrl is null), for jobs that only need schedules. */
+  options: { plantIds?: string[]; now?: Date; photos?: boolean } = {},
+): Promise<PlantsOverview> {
   const now = options.now ?? new Date();
   const settings = await getOwnerSettings(ownerId);
   const rows = await db
@@ -48,7 +52,10 @@ export async function loadPlants(ownerId: string, options: { plantIds?: string[]
     currentCarePlanByPlant(ids),
     lastWateringByPlant(ids),
   ]);
-  const links = await signPhotoLinks([...latestCheckIns.values()].map((c) => c.pathname));
+  const links =
+    options.photos === false
+      ? new Map<string, string>()
+      : await signPhotoLinks([...latestCheckIns.values()].map((c) => c.pathname));
 
   const plan = planWatering(
     rows.map(({ plant }) => ({
