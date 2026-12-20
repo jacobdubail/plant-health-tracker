@@ -1,7 +1,29 @@
 import { z } from "zod";
 import { logWateringRequestSchema, type LogWateringResponse } from "@/contracts/plants";
+import type { WateringHistoryResponse } from "@/contracts/waterings";
 import { requireOwner } from "@/server/auth/owner";
 import { logWatering, PlantNotFoundError } from "@/server/plants";
+import { wateringService } from "@/server/waterings";
+
+/** The Plant's Watering history, newest first. */
+export async function GET(_request: Request, ctx: RouteContext<"/api/plants/[plantId]/waterings">): Promise<Response> {
+  const gate = await requireOwner();
+  if ("response" in gate) return gate.response;
+
+  const { plantId } = await ctx.params;
+  if (!z.uuid().safeParse(plantId).success) return Response.json({ error: "not-found" }, { status: 404 });
+
+  try {
+    const history = await wateringService().history(gate.ownerId, plantId);
+    const body: WateringHistoryResponse = {
+      waterings: history.map((w) => ({ id: w.id, wateredOn: w.wateredOn, createdAt: w.createdAt.toISOString() })),
+    };
+    return Response.json(body);
+  } catch (error) {
+    if (error instanceof PlantNotFoundError) return Response.json({ error: "not-found" }, { status: 404 });
+    throw error;
+  }
+}
 
 /** Logs a Watering for one Plant; its next due date then counts from this Watering. */
 export async function POST(request: Request, ctx: RouteContext<"/api/plants/[plantId]/waterings">): Promise<Response> {

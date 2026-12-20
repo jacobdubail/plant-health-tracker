@@ -5,6 +5,7 @@ import type { PlantSummary } from "@/contracts/plants";
 import { dueLabel, formatDay } from "@/lib/due-label";
 import { requireOwnerPage } from "@/server/auth/owner-page";
 import { loadPlants } from "@/server/plants";
+import { PlantThumb } from "./plant-thumb";
 import { WateredButton } from "./watered-button";
 
 export default function HomePage() {
@@ -61,11 +62,18 @@ async function Overview() {
 function TodayView({ today, dueToday, overdue }: { today: string; dueToday: PlantSummary[]; overdue: PlantSummary[] }) {
   return (
     <section aria-labelledby="today-heading" className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="today-heading" className="text-lg font-semibold">
-          Today
-        </h2>
-        <span className="text-sm text-zinc-500">{formatDay(today)}</span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <h2 id="today-heading" className="text-lg font-semibold">
+            Today
+          </h2>
+          <span className="text-sm text-zinc-500">{formatDay(today)}</span>
+        </div>
+        {overdue.length + dueToday.length > 0 && (
+          <Link href="/water" className="rounded-full bg-sky-700 px-4 py-2 text-sm font-medium text-white">
+            Watered all due
+          </Link>
+        )}
       </div>
 
       {overdue.length > 0 && (
@@ -98,14 +106,11 @@ function TodayView({ today, dueToday, overdue }: { today: string; dueToday: Plan
 function TodayRow({ plant, today, overdue = false }: { plant: PlantSummary; today: string; overdue?: boolean }) {
   return (
     <li className="flex items-center gap-3 py-2">
-      {plant.photoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link to a private photo
-        <img src={plant.photoUrl} alt="" className="size-12 rounded-xl object-cover" />
-      ) : (
-        <div className="size-12 rounded-xl bg-zinc-100" />
-      )}
+      <PlantThumb plant={plant} className="size-12 rounded-xl" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{plant.nickname}</span>
+        <Link href={`/plants/${plant.id}`} className="truncate font-medium">
+          {plant.nickname}
+        </Link>
         {overdue && plant.watering && (
           <span className="text-sm font-medium text-red-700">{dueLabel(plant.watering.dueOn, today)}</span>
         )}
@@ -120,15 +125,14 @@ function PlantCard({ plant, today }: { plant: PlantSummary; today: string }) {
   const isOverdue = watering !== null && watering.dueOn < today;
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm">
-      {plant.photoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link to a private photo
-        <img src={plant.photoUrl} alt="" className="aspect-square w-full object-cover" />
-      ) : (
-        <div className="aspect-square w-full bg-zinc-100" />
-      )}
+      <Link href={`/plants/${plant.id}`} tabIndex={-1} aria-hidden>
+        <PlantThumb plant={plant} className="aspect-square w-full" />
+      </Link>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div>
-          <p className="font-medium">{plant.nickname}</p>
+          <Link href={`/plants/${plant.id}`} className="font-medium">
+            {plant.nickname}
+          </Link>
           <p className="text-sm italic text-zinc-600">{plant.species.scientificName}</p>
         </div>
         {watering && (
