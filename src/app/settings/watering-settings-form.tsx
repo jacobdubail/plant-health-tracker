@@ -59,7 +59,7 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
           {WEEKDAYS.map((name, day) => (
             <label
               key={name}
-              className="cursor-pointer rounded-full has-disabled:cursor-not-allowed has-disabled:opacity-50 border border-zinc-300 px-3 py-1.5 text-sm font-medium has-checked:border-sky-700 has-checked:bg-sky-700 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-sky-500"
+              className="cursor-pointer rounded-full has-disabled:cursor-not-allowed has-disabled:opacity-50 border border-border-strong px-3 py-1.5 text-sm font-medium has-checked:border-sky-700 has-checked:bg-sky-700 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-sky-500"
             >
               <input type="checkbox" className="sr-only" checked={days.includes(day)} onChange={() => toggle(day)} />
               <abbr title={name} className="no-underline">
@@ -68,7 +68,7 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
             </label>
           ))}
         </div>
-        <p className="text-sm text-zinc-600">Plants due near a Watering Day move onto it.</p>
+        <p className="text-sm text-muted">Plants due near a Watering Day move onto it.</p>
       </fieldset>
 
       <label className="flex flex-col gap-2">
@@ -80,7 +80,7 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
             setZone(event.target.value);
             setState("idle");
           }}
-          className="rounded-lg border border-zinc-300 bg-background px-3 py-2"
+          className="rounded-lg border border-border-strong bg-background px-3 py-2"
         >
           {timeZones.map((tz) => (
             <option key={tz} value={tz}>
@@ -98,7 +98,7 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
         >
           {state === "saving" ? "Saving…" : "Save"}
         </button>
-        <p aria-live="polite" className="text-sm text-zinc-700">
+        <p aria-live="polite" className="text-sm text-muted">
           {days.length === 0
             ? "Pick at least one Watering Day."
             : state === "saved"

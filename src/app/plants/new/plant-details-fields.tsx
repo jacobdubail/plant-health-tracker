@@ -16,7 +16,7 @@ export function LastWateredField() {
       <legend className="mb-2 font-medium">When did you last water it?</legend>
       <div className="grid grid-cols-2 gap-2">
         {LAST_WATERED_ANSWERS.map((answer) => (
-          <label key={answer} className="flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 p-3 has-checked:border-green-700">
+          <label key={answer} className="flex cursor-pointer items-center gap-2 rounded-xl border border-border p-3 has-checked:border-green-700">
             <input type="radio" name="lastWatered" value={answer} required />
             {LAST_WATERED_LABELS[answer]}
           </label>

@@ -27,7 +27,7 @@ export function ArchivePlantButton({ plantId, nickname }: { plantId: string; nic
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className="self-start text-sm font-medium text-zinc-700 underline">
+      <button type="button" onClick={() => setConfirming(true)} className="self-start text-sm font-medium text-muted underline">
         Archive {nickname}
       </button>
     );
@@ -38,15 +38,15 @@ export function ArchivePlantButton({ plantId, nickname }: { plantId: string; nic
         type="button"
         onClick={run}
         disabled={state === "saving"}
-        className="rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background disabled:opacity-50"
       >
         {state === "saving" ? "Archiving…" : "Yes, archive"}
       </button>
-      <button type="button" onClick={() => setConfirming(false)} className="text-sm text-zinc-600 underline">
+      <button type="button" onClick={() => setConfirming(false)} className="text-sm text-muted underline">
         Cancel
       </button>
       {state === "error" && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           Couldn&apos;t archive. Try again.
         </p>
       )}
@@ -67,7 +67,7 @@ export function UnarchivePlantButton({ plantId }: { plantId: string }) {
         {state === "saving" ? "Restoring…" : "Unarchive"}
       </button>
       {state === "error" && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           Couldn&apos;t unarchive. Try again.
         </p>
       )}

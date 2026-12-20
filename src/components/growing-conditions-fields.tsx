@@ -18,9 +18,9 @@ export function GrowingConditionsFields({
 }) {
   const id = useId();
   return (
-    <details open={open} className="rounded-xl border border-zinc-200 p-3">
+    <details open={open} className="rounded-xl border border-border p-3">
       <summary className="cursor-pointer font-medium">Growing Conditions (optional)</summary>
-      <p className="mt-1 text-sm text-zinc-600">Helps fit the Care Plan to where it lives.</p>
+      <p className="mt-1 text-sm text-muted">Helps fit the Care Plan to where it lives.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {CONDITION_KEYS.map((key) => (
           <label key={key} htmlFor={`${id}-${key}`} className="flex flex-col gap-1">
@@ -29,7 +29,7 @@ export function GrowingConditionsFields({
               id={`${id}-${key}`}
               name={key}
               defaultValue={defaults?.[key] ?? ""}
-              className="rounded-xl border border-zinc-300 bg-background px-3 py-2"
+              className="rounded-xl border border-border-strong bg-background px-3 py-2"
             >
               <option value="">Not sure</option>
               {Object.entries(GROWING_CONDITION_OPTIONS[key]).map(([value, label]) => (

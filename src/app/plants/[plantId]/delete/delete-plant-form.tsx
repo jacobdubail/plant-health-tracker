@@ -47,11 +47,11 @@ export function DeletePlantForm({ plantId, nickname }: { plantId: string; nickna
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          className="rounded-xl border border-zinc-300 bg-background px-3 py-2"
+          className="rounded-xl border border-border-strong bg-background px-3 py-2"
         />
       </label>
       {state === "error" && (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
           Couldn&apos;t delete the Plant. Nothing was removed from its history; try again.
         </p>
       )}

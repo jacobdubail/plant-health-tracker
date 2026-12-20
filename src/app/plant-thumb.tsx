@@ -6,6 +6,6 @@ export function PlantThumb({ plant, className }: { plant: Pick<PlantSummary, "ph
     // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link to a private photo
     <img src={plant.photoUrl} alt="" className={`object-cover ${className}`} />
   ) : (
-    <div className={`bg-zinc-100 ${className}`} />
+    <div className={`bg-surface-muted ${className}`} />
   );
 }

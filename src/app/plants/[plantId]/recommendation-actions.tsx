@@ -30,7 +30,7 @@ export function RecommendationActions({ plantId, recommendationId, title }: { pl
     router.refresh();
   }
 
-  const link = "text-sm text-zinc-600 underline";
+  const link = "text-sm text-muted underline";
   const primary = "rounded-full bg-green-700 px-3 py-1 text-sm font-medium text-white disabled:opacity-50";
 
   if (state === "idle") {
@@ -49,7 +49,7 @@ export function RecommendationActions({ plantId, recommendationId, title }: { pl
   if (state === "dismissing") {
     return (
       <div className="flex items-center gap-3" role="group" aria-label={`Dismiss ${title}?`}>
-        <span className="text-sm text-zinc-600">Dismiss it?</span>
+        <span className="text-sm text-muted">Dismiss it?</span>
         <button type="button" onClick={() => close("dismiss")} className={primary}>
           Yes, dismiss
         </button>
@@ -79,10 +79,10 @@ export function RecommendationActions({ plantId, recommendationId, title }: { pl
         maxLength={CARE_NOTE_MAX_LENGTH}
         rows={2}
         placeholder="e.g. Repotted into a 6in terracotta pot"
-        className="rounded-xl border border-zinc-300 bg-background px-3 py-2"
+        className="rounded-xl border border-border-strong bg-background px-3 py-2"
       />
       {state === "error" && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           Couldn&apos;t save. Try again.
         </p>
       )}

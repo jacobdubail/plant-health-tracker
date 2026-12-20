@@ -14,7 +14,7 @@ export function RetakePrompt({
     <section role="alert" className="flex flex-col gap-4">
       {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
       <img src={previewUrl} alt="The rejected photo" className="max-h-56 w-full rounded-2xl object-cover opacity-60" />
-      <div className="rounded-xl bg-amber-50 p-4 text-amber-900">
+      <div className="rounded-xl bg-amber-50 p-4 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
         <p className="font-medium">
           {rejection.verdict === "wrong_plant" ? "This looks like a different plant" : "This photo can't be used"}
         </p>

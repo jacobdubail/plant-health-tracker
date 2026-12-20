@@ -48,10 +48,10 @@ export function CareNoteForm({ plantId }: { plantId: string }) {
         maxLength={CARE_NOTE_MAX_LENGTH}
         rows={2}
         placeholder="What did you do or notice?"
-        className="rounded-xl border border-zinc-300 bg-background px-3 py-2"
+        className="rounded-xl border border-border-strong bg-background px-3 py-2"
       />
       {state === "error" && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           Couldn&apos;t save the note. Try again.
         </p>
       )}

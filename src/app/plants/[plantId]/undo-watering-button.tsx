@@ -26,7 +26,7 @@ export function UndoWateringButton({ plantId, wateringId, label }: { plantId: st
         type="button"
         onClick={() => setState("confirming")}
         aria-label={`Undo Watering: ${label}`}
-        className="text-sm text-zinc-600 underline"
+        className="text-sm text-muted underline"
       >
         Undo
       </button>
@@ -35,7 +35,7 @@ export function UndoWateringButton({ plantId, wateringId, label }: { plantId: st
 
   return (
     <span className="flex items-center gap-2" role="group" aria-label={`Undo Watering: ${label}?`}>
-      <span className="text-sm text-zinc-600">{state === "error" ? "Couldn't undo." : "Undo?"}</span>
+      <span className="text-sm text-muted">{state === "error" ? "Couldn't undo." : "Undo?"}</span>
       <button
         type="button"
         onClick={undo}
@@ -44,7 +44,7 @@ export function UndoWateringButton({ plantId, wateringId, label }: { plantId: st
       >
         {state === "deleting" ? "Undoing…" : state === "error" ? "Retry" : "Yes, undo"}
       </button>
-      <button type="button" onClick={() => setState("idle")} disabled={state === "deleting"} className="text-sm text-zinc-600 underline">
+      <button type="button" onClick={() => setState("idle")} disabled={state === "deleting"} className="text-sm text-muted underline">
         Cancel
       </button>
     </span>

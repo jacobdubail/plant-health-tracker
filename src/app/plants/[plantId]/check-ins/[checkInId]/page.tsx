@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PhotoPageSkeleton } from "@/components/skeleton";
 import { z } from "zod";
 import { localDateIn } from "@/domain/local-date";
 import { requireOwnerPage } from "@/server/auth/owner-page";
@@ -12,7 +13,7 @@ import { Health } from "../../health";
 export default function PastCheckInPage({ params }: PageProps<"/plants/[plantId]/check-ins/[checkInId]">) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 sm:p-8">
-      <Suspense fallback={<p className="text-zinc-500">Loading Check-in…</p>}>
+      <Suspense fallback={<PhotoPageSkeleton label="Loading Check-in…" />}>
         <PastCheckIn params={params} />
       </Suspense>
     </main>
@@ -38,7 +39,7 @@ async function PastCheckIn({ params }: Pick<PageProps<"/plants/[plantId]/check-i
   return (
     <>
       <nav>
-        <Link href={`/plants/${checkIn.plant.id}`} className="text-sm text-zinc-600 underline">
+        <Link href={`/plants/${checkIn.plant.id}`} className="text-sm text-muted underline">
           ← {checkIn.plant.nickname}
         </Link>
       </nav>

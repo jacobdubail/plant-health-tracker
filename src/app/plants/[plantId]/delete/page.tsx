@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { FormSkeleton } from "@/components/skeleton";
 import { z } from "zod";
 import { requireOwnerPage } from "@/server/auth/owner-page";
 import { loadPlants } from "@/server/plants";
@@ -9,7 +10,7 @@ import { DeletePlantForm } from "./delete-plant-form";
 export default function DeletePlantPage({ params }: PageProps<"/plants/[plantId]/delete">) {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 sm:p-8">
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<FormSkeleton label="Loading Plant…" fields={1} />}>
         <DeletePlant params={params} />
       </Suspense>
     </main>
@@ -30,11 +31,11 @@ async function DeletePlant({ params }: Pick<PageProps<"/plants/[plantId]/delete"
     <>
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Delete {plant.nickname}?</h1>
-        <Link href={`/plants/${plant.id}`} className="text-sm text-zinc-600 underline">
+        <Link href={`/plants/${plant.id}`} className="text-sm text-muted underline">
           Cancel
         </Link>
       </header>
-      <p className="text-zinc-700">
+      <p className="text-muted">
         This removes every Check-in and photo, Health Assessment, Care Plan revision, Recommendation, Care Note and
         Watering for this Plant. It can&apos;t be undone.
       </p>

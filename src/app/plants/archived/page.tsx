@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { RowsSkeleton } from "@/components/skeleton";
 import { requireOwnerPage } from "@/server/auth/owner-page";
 import { listPlants } from "@/server/plants";
 import { PlantThumb } from "../../plant-thumb";
@@ -8,12 +9,12 @@ export default function ArchivedPlantsPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 sm:p-8">
       <nav>
-        <Link href="/" className="text-sm text-zinc-600 underline">
+        <Link href="/" className="text-sm text-muted underline">
           ← Plants
         </Link>
       </nav>
       <h1 className="text-2xl font-semibold">Archived Plants</h1>
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<RowsSkeleton label="Loading Archived Plants…" />}>
         <ArchivedPlants />
       </Suspense>
     </main>
@@ -22,7 +23,7 @@ export default function ArchivedPlantsPage() {
 
 async function ArchivedPlants() {
   const plants = await listPlants(await requireOwnerPage(), "archived");
-  if (plants.length === 0) return <p className="text-zinc-600">No Archived Plants.</p>;
+  if (plants.length === 0) return <p className="text-muted">No Archived Plants.</p>;
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
       {plants.map((plant) => (
@@ -30,7 +31,7 @@ async function ArchivedPlants() {
           <Link href={`/plants/${plant.id}`} className="flex flex-col gap-2">
             <PlantThumb plant={plant} className="aspect-square w-full rounded-2xl grayscale" />
             <span className="font-medium">{plant.nickname}</span>
-            <span className="text-sm italic text-zinc-600">{plant.species.scientificName}</span>
+            <span className="text-sm italic text-muted">{plant.species.scientificName}</span>
           </Link>
         </li>
       ))}

@@ -14,12 +14,12 @@ export function CareNotes({ notes, children }: { notes: DatedCareNote[]; childre
   return (
     <div className="flex flex-col gap-4">
       {children}
-      {!children && notes.length === 0 && <p className="text-zinc-600">No Care Notes.</p>}
+      {!children && notes.length === 0 && <p className="text-muted">No Care Notes.</p>}
       {notes.length > 0 && (
-        <ul className="flex flex-col divide-y divide-zinc-100">
+        <ul className="flex flex-col divide-y divide-border">
           {notes.map((note) => (
             <li key={note.id} className="flex flex-col gap-1 py-2">
-              <span className="text-sm text-zinc-500">
+              <span className="text-sm text-subtle">
                 <time dateTime={note.on}>{formatDay(note.on)}</time>
                 {note.recommendationTitle && <> · Done: {note.recommendationTitle}</>}
               </span>
