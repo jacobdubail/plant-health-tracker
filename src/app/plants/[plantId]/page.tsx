@@ -16,8 +16,13 @@ import { CarePlanHistory } from "./care-plan-history";
 import { Health } from "./health";
 import { NextWatering } from "./next-watering";
 import { OpenRecommendations } from "./open-recommendations";
+import { formatDay } from "@/lib/due-label";
+import { ArchivePlantButton, UnarchivePlantButton } from "./archive-buttons";
+import { CareNoteForm } from "./care-note-form";
 import { PhotoTimeline } from "./photo-timeline";
 import { PlantHeader } from "./plant-header";
+import { RecommendationActions } from "./recommendation-actions";
+import { UndoWateringButton } from "./undo-watering-button";
 import { WateringHistory } from "./watering-history";
 
 export default function PlantPage({ params }: PageProps<"/plants/[plantId]">) {
@@ -39,9 +44,9 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
   const [{ plantId }, ownerId] = await Promise.all([params, requireOwnerPage()]);
   if (!z.uuid().safeParse(plantId).success) notFound();
 
-  // Archived Plants 404 for now; a read-only archived view comes with archiving.
+  // An Archived Plant's page is read-only history: no schedule, no Check-ins, no changes.
   const [{ today, plants: [plant] }, history, [assessment, revisions, notes, openRecommendations, timeline]] = await Promise.all([
-    loadPlants(ownerId, { plantIds: [plantId] }),
+    loadPlants(ownerId, { plantIds: [plantId], status: "any" }),
     wateringService()
       .history(ownerId, plantId)
       .catch(nullIfNotFound),
@@ -75,6 +80,7 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
     ),
   ]);
   if (!plant || !history || !notes || !openRecommendations || !timeline) notFound();
+  const active = !plant.archived;
 
   // Phones: one column in the order below. Desktop: photo, Check-ins and comparison on the
   // left, the Health Assessment and care history on the right. The columns are `contents`
@@ -82,13 +88,31 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
       <div className="contents lg:flex lg:flex-col lg:gap-6">
-        <PlantHeader plant={plant} />
-        <Link
-          href={`/plants/${plant.id}/check-in`}
-          className="rounded-full bg-green-700 px-5 py-3 text-center font-medium text-white"
-        >
-          New Check-in
-        </Link>
+        <PlantHeader plant={plant}>
+          {active ? (
+            <Link href={`/plants/${plant.id}/edit`} className="shrink-0 pt-1 text-sm text-zinc-600 underline">
+              Edit
+            </Link>
+          ) : (
+            <span className="shrink-0 rounded-full bg-zinc-200 px-2.5 py-0.5 text-xs font-medium text-zinc-800">Archived</span>
+          )}
+        </PlantHeader>
+        {active ? (
+          <Link
+            href={`/plants/${plant.id}/check-in`}
+            className="rounded-full bg-green-700 px-5 py-3 text-center font-medium text-white"
+          >
+            New Check-in
+          </Link>
+        ) : (
+          <Section title="Archived">
+            <p className="text-zinc-600">Not on any schedule or reminder. Its history stays here.</p>
+            <UnarchivePlantButton plantId={plant.id} />
+            <Link href={`/plants/${plant.id}/delete`} className="self-start text-sm text-red-700 underline">
+              Delete permanently
+            </Link>
+          </Section>
+        )}
         <div className="flex flex-col max-lg:order-2">
           <Section title="Check-ins">
             <PhotoTimeline plantId={plant.id} checkIns={timeline} />
@@ -115,17 +139,37 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
             </Section>
           )}
           <Section title="Recommendations">
-            <OpenRecommendations plantId={plant.id} recommendations={openRecommendations} />
+            <OpenRecommendations
+              recommendations={openRecommendations}
+              actions={
+                active ? (r) => <RecommendationActions plantId={plant.id} recommendationId={r.id} title={r.title} /> : undefined
+              }
+            />
           </Section>
           <Section title="Care Notes">
-            <CareNotes plantId={plant.id} notes={notes} />
+            <CareNotes notes={notes}>{active && <CareNoteForm plantId={plant.id} />}</CareNotes>
           </Section>
           <Section title="Care Plan">
             <CarePlanHistory revisions={revisions} />
           </Section>
           <Section title="Watering history">
-            <WateringHistory plant={plant} history={history} />
+            <WateringHistory
+              history={history}
+              undo={
+                active
+                  ? (w) => (
+                      <UndoWateringButton plantId={plant.id} wateringId={w.id} label={`${plant.nickname} on ${formatDay(w.wateredOn)}`} />
+                    )
+                  : undefined
+              }
+            />
           </Section>
+          {active && (
+            <Section title="Archive">
+              <p className="text-zinc-600">For a Plant that died or was given away. It leaves the schedule and reminders; its history stays. You can unarchive it.</p>
+              <ArchivePlantButton plantId={plant.id} nickname={plant.nickname} />
+            </Section>
+          )}
         </div>
       </div>
     </div>

@@ -110,3 +110,18 @@ export const updatePlantRequestSchema = z
   })
   .refine((r) => Object.keys(r).length > 0, { error: "Nothing to change" });
 export type UpdatePlantRequest = z.infer<typeof updatePlantRequestSchema>;
+
+/** `GET /api/plants?status=archived` lists Archived Plants; the default is active ones. */
+export const plantStatusFilterSchema = z.enum(["active", "archived"]).default("active");
+
+/** Archive and unarchive answer with the Plant as it now stands. */
+export const plantResponseSchema = z.object({ plant: plantSummarySchema });
+export type PlantResponse = z.infer<typeof plantResponseSchema>;
+
+/** Permanent delete: only an Archived Plant, and only with its nickname typed out. */
+export const deletePlantRequestSchema = z.strictObject({ confirmNickname: z.string() });
+export type DeletePlantRequest = z.infer<typeof deletePlantRequestSchema>;
+
+/** 200. 404 unknown, 409 `not-archived`, 422 `not-confirmed`. */
+export const deletePlantResponseSchema = z.object({ id: z.uuid(), photosDeleted: z.int().min(0) });
+export type DeletePlantResponse = z.infer<typeof deletePlantResponseSchema>;

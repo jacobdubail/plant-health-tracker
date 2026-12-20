@@ -1,6 +1,6 @@
+import type { ReactNode } from "react";
 import type { LocalDate } from "@/domain/local-date";
 import { formatDay } from "@/lib/due-label";
-import { RecommendationActions } from "./recommendation-actions";
 
 export interface OpenRecommendationView {
   id: string;
@@ -11,8 +11,15 @@ export interface OpenRecommendationView {
   notes: { checkInId: string; note: string; on: LocalDate }[];
 }
 
-/** Open Recommendations, oldest first, each with Assessor notes and Done and Dismiss. */
-export function OpenRecommendations({ plantId, recommendations }: { plantId: string; recommendations: OpenRecommendationView[] }) {
+/** Open Recommendations, oldest first, each with Assessor notes and, when given, its actions. */
+export function OpenRecommendations({
+  recommendations,
+  actions,
+}: {
+  recommendations: OpenRecommendationView[];
+  /** Done and Dismiss; left out for an Archived Plant. */
+  actions?: (recommendation: OpenRecommendationView) => ReactNode;
+}) {
   if (recommendations.length === 0) return <p className="text-zinc-600">No open Recommendations.</p>;
   return (
     <ul className="flex flex-col divide-y divide-zinc-100">
@@ -38,7 +45,7 @@ export function OpenRecommendations({ plantId, recommendations }: { plantId: str
               ))}
             </ul>
           )}
-          <RecommendationActions plantId={plantId} recommendationId={r.id} title={r.title} />
+          {actions?.(r)}
         </li>
       ))}
     </ul>

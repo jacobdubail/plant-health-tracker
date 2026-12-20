@@ -22,12 +22,18 @@ export interface PlantsOverview {
   checkInRemindersDue: PlantSummary[];
 }
 
-/** The owner's active Plants with their Watering schedule, in the owner's timezone. */
+export type PlantStatusFilter = "active" | "archived" | "any";
+
+/**
+ * The owner's Plants with their Watering schedule, in the owner's timezone. Active only by
+ * default; an Archived Plant has no schedule (`watering` is null) and is never due.
+ */
 export async function loadPlants(
   ownerId: string,
   /** `photos: false` skips signing photo links (photoUrl is null), for jobs that only need schedules. */
-  options: { plantIds?: string[]; now?: Date; photos?: boolean } = {},
+  options: { plantIds?: string[]; now?: Date; photos?: boolean; status?: PlantStatusFilter } = {},
 ): Promise<PlantsOverview> {
+  const status = options.status ?? "active";
   const now = options.now ?? new Date();
   const settings = await getOwnerSettings(ownerId);
   const rows = await db
@@ -37,7 +43,7 @@ export async function loadPlants(
     .where(
       and(
         eq(plants.ownerId, ownerId),
-        eq(plants.archived, false),
+        status === "any" ? undefined : eq(plants.archived, status === "archived"),
         options.plantIds ? inArray(plants.id, options.plantIds) : undefined,
       ),
     )
@@ -65,6 +71,7 @@ export async function loadPlants(
       lastWateredOn: lastWaterings.get(plant.id) ?? null,
       firstDueOn: plant.firstDueOn,
       lastCheckInAt: latestCheckIns.get(plant.id)?.takenAt ?? null,
+      archived: plant.archived,
     })),
     { wateringWeekdays: settings.wateringWeekdays, timeZone: settings.timezone },
     now,
@@ -96,8 +103,8 @@ export async function loadPlants(
   };
 }
 
-export async function listPlants(ownerId: string): Promise<PlantSummary[]> {
-  return (await loadPlants(ownerId)).plants;
+export async function listPlants(ownerId: string, status: PlantStatusFilter = "active"): Promise<PlantSummary[]> {
+  return (await loadPlants(ownerId, { status })).plants;
 }
 
 /**

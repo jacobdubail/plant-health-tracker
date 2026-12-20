@@ -1,10 +1,16 @@
-import type { PlantSummary } from "@/contracts/plants";
+import type { ReactNode } from "react";
 import { formatDay } from "@/lib/due-label";
 import type { WateringRecord } from "@/server/waterings/watering-service";
-import { UndoWateringButton } from "./undo-watering-button";
 
-/** Newest first; each Watering can be undone. */
-export function WateringHistory({ plant, history }: { plant: PlantSummary; history: WateringRecord[] }) {
+/** Newest first, each with its `undo` control when given. */
+export function WateringHistory({
+  history,
+  undo,
+}: {
+  history: WateringRecord[];
+  /** Left out for an Archived Plant. */
+  undo?: (watering: WateringRecord) => ReactNode;
+}) {
   if (history.length === 0) {
     return <p className="text-zinc-600">No Waterings logged yet.</p>;
   }
@@ -13,7 +19,7 @@ export function WateringHistory({ plant, history }: { plant: PlantSummary; histo
       {history.map((watering) => (
         <li key={watering.id} className="flex items-center justify-between gap-3 py-2">
           <time dateTime={watering.wateredOn}>{formatDay(watering.wateredOn)}</time>
-          <UndoWateringButton plantId={plant.id} wateringId={watering.id} label={`${plant.nickname} on ${formatDay(watering.wateredOn)}`} />
+          {undo?.(watering)}
         </li>
       ))}
     </ul>

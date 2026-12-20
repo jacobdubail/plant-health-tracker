@@ -1,6 +1,7 @@
 import type { PhotoRejection } from "@/contracts/health";
 import {
   createPlantRequestSchema,
+  plantStatusFilterSchema,
   type CreatePlantResponse,
   type ListPlantsResponse,
 } from "@/contracts/plants";
@@ -12,11 +13,14 @@ import { ensureOwnerSettings, getOwnerSettings } from "@/server/owner-settings";
 import { isOwnedPhoto } from "@/server/photos";
 import { listPlants, loadPlants } from "@/server/plants";
 
-export async function GET(): Promise<Response> {
+/** Active Plants; `?status=archived` lists Archived Plants instead. */
+export async function GET(request: Request): Promise<Response> {
   const gate = await requireOwner();
   if ("response" in gate) return gate.response;
+  const status = plantStatusFilterSchema.safeParse(new URL(request.url).searchParams.get("status") ?? undefined);
+  if (!status.success) return Response.json({ error: "invalid-request", issues: status.error.issues }, { status: 400 });
   await ensureOwnerSettings(gate.ownerId);
-  const body: ListPlantsResponse = { plants: await listPlants(gate.ownerId) };
+  const body: ListPlantsResponse = { plants: await listPlants(gate.ownerId, status.data) };
   return Response.json(body);
 }
 

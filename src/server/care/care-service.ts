@@ -44,6 +44,8 @@ export interface CloseRecommendation {
 
 export interface CareRepository {
   isActivePlant(ownerId: string, plantId: string): Promise<boolean>;
+  /** True for any of the owner's Plants, archived or not: history stays viewable. */
+  ownsPlant(ownerId: string, plantId: string): Promise<boolean>;
   /** Oldest first. */
   listOpenRecommendations(plantId: string): Promise<OpenRecommendationRecord[]>;
   /**
@@ -88,6 +90,10 @@ export function createCareService({ repository, now = () => new Date(), newId = 
     if (!(await repository.isActivePlant(ownerId, plantId))) throw new PlantNotFoundError([plantId]);
   }
 
+  async function requireOwned(ownerId: string, plantId: string) {
+    if (!(await repository.ownsPlant(ownerId, plantId))) throw new PlantNotFoundError([plantId]);
+  }
+
   async function close(
     ownerId: string,
     plantId: string,
@@ -114,9 +120,10 @@ export function createCareService({ repository, now = () => new Date(), newId = 
   }
 
   return {
+    /** An Archived Plant's are listed too, read-only: closing one 404s. */
     async openRecommendations(ownerId: string, plantId: string): Promise<OpenRecommendationRecord[]> {
       const id = plantId.toLowerCase();
-      await requireActive(ownerId, id);
+      await requireOwned(ownerId, id);
       return repository.listOpenRecommendations(id);
     },
 
@@ -141,7 +148,7 @@ export function createCareService({ repository, now = () => new Date(), newId = 
 
     async careNotes(ownerId: string, plantId: string): Promise<CareNoteRecord[]> {
       const id = plantId.toLowerCase();
-      await requireActive(ownerId, id);
+      await requireOwned(ownerId, id);
       return repository.listCareNotes(id);
     },
 

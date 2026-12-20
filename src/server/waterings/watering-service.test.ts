@@ -31,6 +31,9 @@ function fakeRepository(plantList: FakePlant[], seed: Omit<WateringRecord, "id" 
     async findActivePlantIds(ownerId, ids) {
       return ids.filter((id) => isActive(ownerId, id));
     },
+    async ownsPlant(ownerId, id) {
+      return plantList.some((p) => p.id === id && p.ownerId === ownerId);
+    },
     async insertWaterings(ids, wateredOn) {
       inserts.push(ids);
       for (const plantId of ids) {
@@ -124,9 +127,13 @@ describe("history", () => {
     expect(history.map((w) => w.wateredOn)).toEqual(["2026-12-16", "2026-12-09", "2026-12-06"]);
   });
 
-  it("is not found for an archived or someone else's Plant", async () => {
+  it("keeps an Archived Plant's history viewable", async () => {
+    const { repository } = fakeRepository(plants, [{ plantId: "dead-cactus", wateredOn: "2026-11-01" }]);
+    expect((await service(repository).history(OWNER, "dead-cactus")).map((w) => w.wateredOn)).toEqual(["2026-11-01"]);
+  });
+
+  it("is not found for someone else's Plant", async () => {
     const { repository } = fakeRepository(plants);
-    await expect(service(repository).history(OWNER, "dead-cactus")).rejects.toThrow(PlantNotFoundError);
     await expect(service(repository).history(OWNER, "someone-elses")).rejects.toThrow(PlantNotFoundError);
   });
 });
