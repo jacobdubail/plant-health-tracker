@@ -19,3 +19,19 @@ export async function getOwnerSettings(ownerId: string): Promise<OwnerSettings> 
     .returning();
   return row;
 }
+
+/**
+ * Replaces the owner's Watering Days and timezone. Nothing stores due dates, so every
+ * Plant re-snaps on the next read. Input must already be validated by the contract.
+ */
+export async function saveWateringSettings(
+  ownerId: string,
+  settings: Pick<OwnerSettings, "wateringWeekdays" | "timezone">,
+): Promise<OwnerSettings> {
+  const [row] = await db
+    .insert(ownerSettings)
+    .values({ ownerId, ...settings })
+    .onConflictDoUpdate({ target: ownerSettings.ownerId, set: { ...settings, updatedAt: new Date() } })
+    .returning();
+  return row;
+}
