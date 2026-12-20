@@ -32,7 +32,7 @@ export function reminderDispatcher(): ReminderDispatcher {
     },
     timeZoneOf: async (ownerId) => (await getOwnerSettings(ownerId)).timezone,
     async dueToday(ownerId, now) {
-      const { overdue, dueToday, checkInRemindersDue } = await loadPlants(ownerId, { now });
+      const { overdue, dueToday, checkInRemindersDue } = await loadPlants(ownerId, { now, photos: false });
       return { water: [...overdue, ...dueToday], checkIns: checkInRemindersDue };
     },
     log,

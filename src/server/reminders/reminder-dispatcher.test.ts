@@ -126,6 +126,27 @@ describe("ReminderDispatcher", () => {
     expect(log.claimed.size).toBe(0);
   });
 
+  it("releases the day when every subscription has expired", async () => {
+    const push = fakePush({ "https://push/phone": { ok: false, statusCode: 410 } });
+    const { dispatcher, log } = setup({ due: { water: plants("Fern"), checkIns: [] }, push });
+    expect(await dispatcher.dispatch()).toMatchObject([{ status: "failed", result: { sent: 0, removed: 1, failed: 0 } }]);
+    expect(log.claimed.size).toBe(0);
+  });
+
+  it("releases the day when the Push Sender throws", async () => {
+    const log = memoryLog();
+    const dispatcher = createReminderDispatcher({
+      owners: async () => [OWNER],
+      timeZoneOf: async () => LA,
+      dueToday: async () => ({ water: plants("Fern"), checkIns: [] }),
+      log,
+      pushSender: { sendToOwner: async () => Promise.reject(new Error("database unavailable")) },
+      now: () => PST_0830,
+    });
+    await expect(dispatcher.dispatch()).rejects.toThrow("database unavailable");
+    expect(log.claimed.size).toBe(0);
+  });
+
   describe("send window", () => {
     const due: DueToday = { water: plants("Fern"), checkIns: [] };
 

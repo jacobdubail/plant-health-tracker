@@ -58,9 +58,16 @@ export function createReminderDispatcher({ owners, timeZoneOf, dueToday, log, pu
 
     if (!(await log.claim(ownerId, today))) return { ownerId, status: "already-sent", today };
 
-    const result = await pushSender.sendToOwner(ownerId, reminderNotification(due));
-    if (result.sent === 0 && result.failed > 0) {
-      // Every device failed transiently; let the next run in the window try again.
+    let result: SendResult;
+    try {
+      result = await pushSender.sendToOwner(ownerId, reminderNotification(due));
+    } catch (error) {
+      await log.release(ownerId, today);
+      throw error;
+    }
+    if (result.sent === 0) {
+      // Nothing reached a device (all failed, or every subscription had expired). Free the
+      // day so the next run in the window retries, e.g. after the owner re-subscribes.
       await log.release(ownerId, today);
       return { ownerId, status: "failed", today, result };
     }
