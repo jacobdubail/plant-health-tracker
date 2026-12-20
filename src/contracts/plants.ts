@@ -66,6 +66,8 @@ export const todayResponseSchema = z.object({
   dueToday: z.array(plantSummarySchema),
   /** Most overdue first. */
   overdue: z.array(plantSummarySchema),
+  /** Open Recommendations across all active Plants. */
+  openRecommendations: z.int().min(0),
 });
 export type TodayResponse = z.infer<typeof todayResponseSchema>;
 

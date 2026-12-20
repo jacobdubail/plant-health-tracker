@@ -118,6 +118,21 @@ export const recommendations = pgTable(
   (t) => [index("recommendations_plant_status_idx").on(t.plantId, t.status)],
 );
 
+/** A dated, free-text entry the owner writes on a Plant; linked when written while marking a Recommendation done. */
+export const careNotes = pgTable(
+  "care_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    plantId: uuid("plant_id")
+      .notNull()
+      .references(() => plants.id, { onDelete: "cascade" }),
+    recommendationId: uuid("recommendation_id").references(() => recommendations.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("care_notes_plant_created_idx").on(t.plantId, t.createdAt)],
+);
+
 /**
  * The owner watering a Plant on a calendar date in their timezone. One per Plant per
  * day, so a double tap logs once.

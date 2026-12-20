@@ -3,14 +3,18 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { Section } from "@/components/section";
+import { localDateIn } from "@/domain/local-date";
 import { requireOwnerPage } from "@/server/auth/owner-page";
+import { careService } from "@/server/care";
 import { getOwnerSettings } from "@/server/owner-settings";
 import { carePlanHistory, latestAssessment } from "@/server/plant-history";
 import { loadPlants } from "@/server/plants";
 import { PlantNotFoundError, wateringService } from "@/server/waterings";
+import { CareNotes } from "./care-notes";
 import { CarePlanHistory } from "./care-plan-history";
 import { Health } from "./health";
 import { NextWatering } from "./next-watering";
+import { OpenRecommendations } from "./open-recommendations";
 import { PlantHeader } from "./plant-header";
 import { WateringHistory } from "./watering-history";
 
@@ -34,19 +38,26 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
   if (!z.uuid().safeParse(plantId).success) notFound();
 
   // Archived Plants 404 for now; a read-only archived view comes with archiving.
-  const [{ today, plants: [plant] }, history, [assessment, revisions]] = await Promise.all([
+  const [{ today, plants: [plant] }, history, [assessment, revisions, notes], openRecommendations] = await Promise.all([
     loadPlants(ownerId, { plantIds: [plantId] }),
     wateringService()
       .history(ownerId, plantId)
-      .catch((error: unknown) => {
-        if (error instanceof PlantNotFoundError) return null;
-        throw error;
-      }),
+      .catch(nullIfNotFound),
     getOwnerSettings(ownerId).then(({ timezone }) =>
-      Promise.all([latestAssessment(ownerId, plantId, timezone), carePlanHistory(ownerId, plantId, timezone)]),
+      Promise.all([
+        latestAssessment(ownerId, plantId, timezone),
+        carePlanHistory(ownerId, plantId, timezone),
+        careService()
+          .careNotes(ownerId, plantId)
+          .then((list) =>
+            list.map((n) => ({ id: n.id, body: n.body, on: localDateIn(n.createdAt, timezone), recommendationTitle: n.recommendation?.title ?? null })),
+          )
+          .catch(nullIfNotFound),
+      ]),
     ),
+    careService().openRecommendations(ownerId, plantId).catch(nullIfNotFound),
   ]);
-  if (!plant || !history) notFound();
+  if (!plant || !history || !notes || !openRecommendations) notFound();
 
   return (
     <>
@@ -67,6 +78,12 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
           <NextWatering plant={plant} watering={plant.watering} today={today} />
         </Section>
       )}
+      <Section title="Recommendations">
+        <OpenRecommendations plantId={plant.id} recommendations={openRecommendations} />
+      </Section>
+      <Section title="Care Notes">
+        <CareNotes plantId={plant.id} notes={notes} />
+      </Section>
       <Section title="Care Plan">
         <CarePlanHistory revisions={revisions} />
       </Section>
@@ -75,4 +92,9 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
       </Section>
     </>
   );
+}
+
+function nullIfNotFound(error: unknown): null {
+  if (error instanceof PlantNotFoundError) return null;
+  throw error;
 }
