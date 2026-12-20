@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { Section } from "@/components/section";
 import { requireOwnerPage } from "@/server/auth/owner-page";
 import { loadPlants } from "@/server/plants";
 import { PlantNotFoundError, wateringService } from "@/server/waterings";
 import { NextWatering } from "./next-watering";
 import { PlantHeader } from "./plant-header";
-import { PlantSection } from "./plant-section";
 import { WateringHistory } from "./watering-history";
 
 export default function PlantPage({ params }: PageProps<"/plants/[plantId]">) {
@@ -45,13 +45,13 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
     <>
       <PlantHeader plant={plant} />
       {plant.watering && (
-        <PlantSection title="Next Watering">
+        <Section title="Next Watering">
           <NextWatering plant={plant} watering={plant.watering} today={today} />
-        </PlantSection>
+        </Section>
       )}
-      <PlantSection title="Watering history">
+      <Section title="Watering history">
         <WateringHistory plant={plant} history={history} />
-      </PlantSection>
+      </Section>
     </>
   );
 }

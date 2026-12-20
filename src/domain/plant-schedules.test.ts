@@ -66,6 +66,29 @@ describe("planWatering", () => {
     expect(plan.byPlant.get("p1")).toMatchObject({ dueOn: "2026-01-09", offDay: true });
   });
 
+  it("re-snaps to new Watering Days when the weekdays change", () => {
+    // Ideal Wed Jan 14, tolerance 2. Sun/Wed keeps it; Mon/Fri pulls it to Mon Jan 12 (earlier side wins the tie).
+    const plant = facts({ lastWateredOn: "2026-01-07" });
+    const now = morningOf("2026-01-08");
+    expect(planWatering([plant], settings, now).byPlant.get("p1")?.dueOn).toBe("2026-01-14");
+    expect(planWatering([plant], { ...settings, wateringWeekdays: [1, 5] }, now).byPlant.get("p1")).toMatchObject({
+      idealDueOn: "2026-01-14",
+      dueOn: "2026-01-12",
+      offDay: false,
+    });
+  });
+
+  it("moves today, not stored dates, when the timezone changes", () => {
+    // 05:00 UTC Jan 12 is still Jan 11 in Los Angeles but already Jan 12 in Tokyo.
+    const plant = facts({ lastWateredOn: "2026-01-04" });
+    const now = new Date("2026-01-12T05:00:00Z");
+    const la = planWatering([plant], settings, now);
+    const tokyo = planWatering([plant], { ...settings, timeZone: "Asia/Tokyo" }, now);
+    expect([la.today, la.dueToday]).toEqual(["2026-01-11", ["p1"]]);
+    expect([tokyo.today, tokyo.overdue]).toEqual(["2026-01-12", ["p1"]]);
+    expect(tokyo.byPlant.get("p1")?.dueOn).toBe("2026-01-11");
+  });
+
   it("leaves out Plants without a Care Plan", () => {
     const plan = planWatering([facts({ carePlan: null })], settings, morningOf("2026-01-05"));
     expect(plan.byPlant.size).toBe(0);

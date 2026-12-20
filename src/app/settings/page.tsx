@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Section } from "@/components/section";
+import { timeZoneOptions } from "@/domain/time-zone";
 import { requireOwnerPage } from "@/server/auth/owner-page";
+import { getOwnerSettings } from "@/server/owner-settings";
 import { PushSettings } from "./push-settings";
+import { WateringSettingsForm } from "./watering-settings-form";
 
 export default function SettingsPage() {
   return (
@@ -20,11 +24,20 @@ export default function SettingsPage() {
 }
 
 async function OwnerSettings() {
-  await requireOwnerPage();
+  const ownerId = await requireOwnerPage();
+  const { wateringWeekdays, timezone } = await getOwnerSettings(ownerId);
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
-      <h2 className="font-medium">Notifications</h2>
-      <PushSettings vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
-    </section>
+    <>
+      <Section title="Watering">
+        <WateringSettingsForm
+          wateringWeekdays={wateringWeekdays}
+          timezone={timezone}
+          timeZones={timeZoneOptions(timezone)}
+        />
+      </Section>
+      <Section title="Notifications">
+        <PushSettings vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+      </Section>
+    </>
   );
 }
