@@ -89,6 +89,13 @@ describe("logWaterings", () => {
     expect(rows.filter((r) => r.plantId === "pothos")).toHaveLength(1);
   });
 
+  it("matches Plant ids case-insensitively, as Postgres does", async () => {
+    const { repository } = fakeRepository([{ id: "abc-def", ownerId: OWNER, archived: false }]);
+    const [w] = await service(repository).logWaterings(OWNER, ["ABC-DEF"]);
+    expect(w.plantId).toBe("abc-def");
+    expect(await service(repository).history(OWNER, "ABC-DEF")).toHaveLength(1);
+  });
+
   it("logs nothing when any Plant is archived, unknown or not the owner's", async () => {
     const { repository, inserts } = fakeRepository(plants);
     const attempt = service(repository).logWaterings(OWNER, ["pothos", "dead-cactus", "someone-elses", "nope"]);

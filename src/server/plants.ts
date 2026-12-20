@@ -94,7 +94,7 @@ export async function logWatering(
   wateredOn?: LocalDate,
   now: Date = new Date(),
 ): Promise<{ watering: { id: string; plantId: string; wateredOn: LocalDate }; plant: PlantSummary }> {
-  const [{ id, wateredOn: day }] = await wateringService().logWaterings(ownerId, [plantId], wateredOn);
+  const [{ id, wateredOn: day }] = await wateringService(() => now).logWaterings(ownerId, [plantId], wateredOn);
   const { plants: [plant] } = await loadPlants(ownerId, { plantIds: [plantId], now });
   return { watering: { id, plantId, wateredOn: day }, plant };
 }

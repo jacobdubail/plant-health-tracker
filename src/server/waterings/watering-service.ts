@@ -66,7 +66,8 @@ export function createWateringService({ repository, timeZoneOf, now = () => new 
      * timezone). All or nothing: any unknown or archived Plant rejects the whole call.
      */
     async logWaterings(ownerId: string, plantIds: string[], wateredOn?: LocalDate): Promise<WateringRecord[]> {
-      const ids = [...new Set(plantIds)];
+      // Postgres returns UUIDs lowercase; normalize so "found" comparisons match.
+      const ids = [...new Set(plantIds.map((id) => id.toLowerCase()))];
       if (ids.length === 0) return [];
       const today = localDateIn(now(), await timeZoneOf(ownerId));
       const day = wateredOn ?? today;
@@ -77,8 +78,9 @@ export function createWateringService({ repository, timeZoneOf, now = () => new 
 
     /** A Plant's Watering history, newest first. */
     async history(ownerId: string, plantId: string): Promise<WateringRecord[]> {
-      await requireActive(ownerId, [plantId]);
-      return repository.listWaterings(plantId);
+      const id = plantId.toLowerCase();
+      await requireActive(ownerId, [id]);
+      return repository.listWaterings(id);
     },
 
     /** Removes a Watering; the Plant's next due date then counts from the prior one. */
