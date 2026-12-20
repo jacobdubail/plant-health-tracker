@@ -15,8 +15,7 @@ export function canonicalTimeZone(value: string): string | null {
   return /^[+-]/.test(resolved) ? null : resolved;
 }
 
-/** Every timezone this runtime lists, for a picker. Always includes `current`. */
+/** Every timezone this runtime lists, for a picker, plus `UTC` and `current`. */
 export function timeZoneOptions(current: string): string[] {
-  const zones = Intl.supportedValuesOf("timeZone");
-  return zones.includes(current) ? zones : [current, ...zones].sort();
+  return [...new Set([...Intl.supportedValuesOf("timeZone"), "UTC", current])].sort();
 }

@@ -22,6 +22,7 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
   const [zone, setZone] = useState(timezone);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
+  const saving = state === "saving";
   const dirty = !sameDays(days, saved.wateringWeekdays) || zone !== saved.timezone;
 
   function toggle(day: number) {
@@ -52,13 +53,13 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
 
   return (
     <form onSubmit={save} className="flex flex-col gap-4">
-      <fieldset className="flex flex-col gap-2">
+      <fieldset disabled={saving} className="flex flex-col gap-2">
         <legend className="mb-2 font-medium">Watering Days</legend>
         <div className="flex flex-wrap gap-2">
           {WEEKDAYS.map((name, day) => (
             <label
               key={name}
-              className="cursor-pointer rounded-full border border-zinc-300 px-3 py-1.5 text-sm font-medium has-checked:border-sky-700 has-checked:bg-sky-700 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-sky-500"
+              className="cursor-pointer rounded-full has-disabled:cursor-not-allowed has-disabled:opacity-50 border border-zinc-300 px-3 py-1.5 text-sm font-medium has-checked:border-sky-700 has-checked:bg-sky-700 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-sky-500"
             >
               <input type="checkbox" className="sr-only" checked={days.includes(day)} onChange={() => toggle(day)} />
               <abbr title={name} className="no-underline">
@@ -74,6 +75,7 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
         <span className="font-medium">Timezone</span>
         <select
           value={zone}
+          disabled={saving}
           onChange={(event) => {
             setZone(event.target.value);
             setState("idle");
@@ -91,7 +93,7 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
       <div className="flex items-center gap-3">
         <button
           type="submit"
-          disabled={!dirty || days.length === 0 || state === "saving"}
+          disabled={!dirty || days.length === 0 || saving}
           className="rounded-full bg-green-700 px-4 py-2 font-medium text-white disabled:opacity-50"
         >
           {state === "saving" ? "Saving…" : "Save"}

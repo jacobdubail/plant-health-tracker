@@ -23,6 +23,10 @@ describe("canonicalTimeZone", () => {
 });
 
 describe("timeZoneOptions", () => {
+  it("always offers UTC", () => {
+    expect(timeZoneOptions("America/Los_Angeles")).toContain("UTC");
+  });
+
   it("includes a current zone the runtime doesn't list", () => {
     expect(timeZoneOptions("UTC")).toContain("UTC");
     expect(timeZoneOptions("America/Los_Angeles")).toContain("America/Los_Angeles");
