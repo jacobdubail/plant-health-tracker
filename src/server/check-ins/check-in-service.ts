@@ -7,7 +7,15 @@ import { describeGrowingConditions, type GrowingConditions } from "@/contracts/g
 import { defaultCommonName, type SpeciesCandidate } from "@/contracts/species";
 import { firstWatering, type FirstWatering, type LastWateredAnswer } from "@/domain/first-watering";
 import { localDateIn } from "@/domain/local-date";
-import { seasonOf, type HealthAssessor } from "../health/health-assessor";
+import { disagreementReason, speciesDisagreement } from "@/domain/species-agreement";
+import {
+  seasonOf,
+  type AssessedSpecies,
+  type HealthAssessor,
+  type OpenRecommendation,
+  type PreviousCheckIn,
+} from "../health/health-assessor";
+import { PlantNotFoundError } from "../waterings/watering-service";
 
 export interface NewPlantRecord {
   ownerId: string;
@@ -29,12 +37,53 @@ export interface SavedNewPlant {
   recommendations: { id: string; title: string; detail: string }[];
 }
 
+type AssessmentRecord = NewPlantRecord["assessment"];
+
+/** What a later Check-in is judged against. */
+export interface CheckInContext {
+  species: AssessedSpecies;
+  growingConditions: GrowingConditions | null;
+  currentCarePlan: CarePlan | null;
+  previous: {
+    photoPathname: string;
+    takenAt: Date;
+    status: HealthStatus;
+    summary: string;
+    issues: HealthIssue[];
+  } | null;
+  openRecommendations: OpenRecommendation[];
+}
+
+export interface NewCheckInRecord {
+  plantId: string;
+  photoPathname: string;
+  takenAt: Date;
+  assessment: AssessmentRecord;
+  /** Appended to the Care Plan history; null keeps the current plan. */
+  carePlanRevision: CarePlan | null;
+  recommendations: { title: string; detail: string }[];
+}
+
+export interface SavedCheckIn {
+  checkInId: string;
+  recommendations: { id: string; title: string; detail: string }[];
+}
+
 export interface CheckInRepository {
   /**
    * Saves the Plant, its first Check-in, Health Assessment, Care Plan revision,
    * Recommendations and any seeded Watering atomically.
    */
   createPlantWithFirstCheckIn(record: NewPlantRecord): Promise<SavedNewPlant>;
+  /** Null unless the Plant is the owner's and active. */
+  loadCheckInContext(ownerId: string, plantId: string): Promise<CheckInContext | null>;
+  /** Saves the Check-in, its Health Assessment, any Care Plan revision and new Recommendations atomically. */
+  saveCheckIn(record: NewCheckInRecord): Promise<SavedCheckIn>;
+}
+
+/** Pl@ntNet identification, used to catch a photo of the wrong Plant (ADR 0002). */
+export interface SpeciesCheck {
+  identify(photo: Blob): Promise<SpeciesCandidate[]>;
 }
 
 export interface CheckInPhotos {
@@ -48,6 +97,7 @@ export interface CheckInServiceDeps {
   assessorModel: string;
   repository: CheckInRepository;
   photos: CheckInPhotos;
+  speciesCheck: SpeciesCheck;
   now?: () => Date;
 }
 
@@ -62,6 +112,13 @@ export interface AddPlantInput {
   /** Skippable; empty means none recorded. */
   growingConditions?: GrowingConditions;
   lastWatered: LastWateredAnswer;
+}
+
+export interface CheckInInput {
+  ownerId: string;
+  plantId: string;
+  photoPathname: string;
+  timeZone: string;
 }
 
 export type CheckInRejection = { kind: "rejected"; verdict: "unusable" | "wrong_plant"; reason: string };
@@ -79,6 +136,19 @@ export type AddPlantResult =
       recommendations: { id: string; title: string; detail: string }[];
     };
 
+type AssessmentView = { status: HealthStatus; summary: string; issues: HealthIssue[]; comparison: string | null };
+
+export type CheckInResult =
+  | CheckInRejection
+  | {
+      kind: "accepted";
+      checkInId: string;
+      takenAt: Date;
+      assessment: AssessmentView;
+      carePlanRevision: CarePlan | null;
+      recommendations: { id: string; title: string; detail: string }[];
+    };
+
 export class CheckInPhotoNotFoundError extends Error {
   constructor(readonly pathname: string) {
     super(`Check-in photo not found: ${pathname}`);
@@ -86,7 +156,45 @@ export class CheckInPhotoNotFoundError extends Error {
   }
 }
 
-export function createCheckInService({ assessor, assessorModel, repository, photos, now = () => new Date() }: CheckInServiceDeps) {
+export function createCheckInService({
+  assessor,
+  assessorModel,
+  repository,
+  photos,
+  speciesCheck,
+  now = () => new Date(),
+}: CheckInServiceDeps) {
+  async function reject(pathname: string, verdict: CheckInRejection["verdict"], reason: string): Promise<CheckInRejection> {
+    // Nothing is saved for a rejected photo, including the upload itself.
+    await photos.remove(pathname).catch(() => undefined);
+    return { kind: "rejected", verdict, reason };
+  }
+
+  /** A failed read degrades to no comparison rather than failing the Check-in. */
+  async function previousCheckIn(context: CheckInContext, timeZone: string): Promise<PreviousCheckIn | null> {
+    const previous = context.previous;
+    if (!previous) return null;
+    const photo = await photos.read(previous.photoPathname).catch(() => null);
+    if (!photo) return null;
+    return {
+      takenOn: localDateIn(previous.takenAt, timeZone),
+      photo,
+      status: previous.status,
+      summary: previous.summary,
+      issues: previous.issues,
+    };
+  }
+
+  /** Pl@ntNet being down never blocks a Check-in; the Assessor still judges wrong_plant. */
+  async function identify(photo: Blob): Promise<SpeciesCandidate[]> {
+    try {
+      return await speciesCheck.identify(photo);
+    } catch (error) {
+      console.warn("Species agreement check skipped", error);
+      return [];
+    }
+  }
+
   return {
     /**
      * Adding a Plant is its first Check-in. The owner has just confirmed the Species from
@@ -113,11 +221,7 @@ export function createCheckInService({ assessor, assessorModel, repository, phot
         season: seasonOf(today),
       });
 
-      if (assessment.verdict !== "ok") {
-        // Nothing is saved for a rejected photo, including the upload itself.
-        await photos.remove(input.photoPathname).catch(() => undefined);
-        return { kind: "rejected", verdict: assessment.verdict, reason: assessment.reason };
-      }
+      if (assessment.verdict !== "ok") return reject(input.photoPathname, assessment.verdict, assessment.reason);
       // The Assessor guarantees a Care Plan when the Plant has none.
       const carePlan = assessment.carePlanRevision!;
 
@@ -152,15 +256,77 @@ export function createCheckInService({ assessor, assessorModel, repository, phot
         recommendations: saved.recommendations,
       };
     },
+
+    /**
+     * A later Check-in from the Plant page. It is judged against the previous Check-in,
+     * and a Care Plan revision in its Assessment takes effect as soon as it is saved.
+     * Assessor notes on open Recommendations and "looks resolved" flags are not saved
+     * here (#14).
+     */
+    async checkIn(input: CheckInInput): Promise<CheckInResult> {
+      const [context, photo] = await Promise.all([
+        repository.loadCheckInContext(input.ownerId, input.plantId),
+        photos.read(input.photoPathname),
+      ]);
+      if (!context) throw new PlantNotFoundError([input.plantId]);
+      if (!photo) throw new CheckInPhotoNotFoundError(input.photoPathname);
+
+      const takenAt = now();
+      const today = localDateIn(takenAt, input.timeZone);
+      const [candidates, previous] = await Promise.all([identify(photo), previousCheckIn(context, input.timeZone)]);
+
+      const identified = speciesDisagreement(candidates, context.species);
+      if (identified) return reject(input.photoPathname, "wrong_plant", disagreementReason(identified, context.species));
+
+      const assessment = await assessor.assess({
+        photo,
+        species: context.species,
+        growingConditions: describeGrowingConditions(context.growingConditions),
+        currentCarePlan: context.currentCarePlan,
+        previous,
+        openRecommendations: context.openRecommendations,
+        today,
+        season: seasonOf(today),
+      });
+      if (assessment.verdict !== "ok") return reject(input.photoPathname, assessment.verdict, assessment.reason);
+
+      const view: AssessmentView = {
+        status: assessment.status,
+        summary: assessment.summary,
+        issues: assessment.issues,
+        comparison: assessment.comparison,
+      };
+      const openTitles = context.openRecommendations.map((r) => r.title);
+      const saved = await repository.saveCheckIn({
+        plantId: input.plantId,
+        photoPathname: input.photoPathname,
+        takenAt,
+        assessment: { ...view, model: assessorModel },
+        carePlanRevision: assessment.carePlanRevision,
+        recommendations: dedupeByTitle(assessment.newRecommendations, openTitles),
+      });
+
+      return {
+        kind: "accepted",
+        checkInId: saved.checkInId,
+        takenAt,
+        assessment: view,
+        carePlanRevision: assessment.carePlanRevision,
+        recommendations: saved.recommendations,
+      };
+    },
   };
 }
 
 export type CheckInService = ReturnType<typeof createCheckInService>;
 
-function dedupeByTitle<T extends { title: string }>(items: T[]): T[] {
-  const seen = new Set<string>();
+const titleKey = (title: string) => title.trim().toLowerCase();
+
+/** Drops repeats within `items` and any whose title matches one in `existing`. */
+function dedupeByTitle<T extends { title: string }>(items: T[], existing: readonly string[] = []): T[] {
+  const seen = new Set(existing.map(titleKey));
   return items.filter((item) => {
-    const key = item.title.trim().toLowerCase();
+    const key = titleKey(item.title);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

@@ -1,10 +1,12 @@
 "use client";
 
-import { upload } from "@vercel/blob/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type ChangeEvent } from "react";
-import { photoRejectionSchema, type HealthStatus, type PhotoRejection } from "@/contracts/health";
+import { useRef, useState } from "react";
+import { HealthStatusBadge } from "@/components/health-status";
+import { PhotoPicker } from "@/components/photo-picker";
+import { RetakePrompt } from "@/components/retake-prompt";
+import { photoRejectionSchema, type PhotoRejection } from "@/contracts/health";
 import { createPlantResponseSchema, type CreatePlantRequest, type CreatePlantResponse } from "@/contracts/plants";
 import {
   defaultCommonName,
@@ -12,7 +14,7 @@ import {
   type SpeciesCandidate,
 } from "@/contracts/species";
 import { formatDay } from "@/lib/due-label";
-import { resizeImage } from "@/lib/resize-image";
+import { uploadPhoto } from "@/lib/upload-photo";
 import { GrowingConditionsFields, LastWateredField, readPlantDetails } from "./plant-details-fields";
 
 type Step =
@@ -30,23 +32,16 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
   async function handlePhoto(file: File) {
     setError(null);
     try {
-      setStep({ kind: "working", message: "Preparing photo…" });
-      const photo = await resizeImage(file);
-      setStep({ kind: "working", message: "Uploading…" });
-      const blob = await upload(`${photoPrefix}${crypto.randomUUID()}.jpg`, photo, {
-        access: "private",
-        handleUploadUrl: "/api/uploads",
-        contentType: "image/jpeg",
-      });
+      const { photo, pathname } = await uploadPhoto(file, photoPrefix, (message) => setStep({ kind: "working", message }));
       setStep({ kind: "working", message: "Identifying Species…" });
       const response = await fetch("/api/species/identify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ photoPathname: blob.pathname }),
+        body: JSON.stringify({ photoPathname: pathname }),
       });
       if (!response.ok) throw new Error("Identification failed. Try again, or search by name below.");
       const { candidates } = speciesCandidatesResponseSchema.parse(await response.json());
-      setStep({ kind: "choose", photoPathname: blob.pathname, previewUrl: URL.createObjectURL(photo), suggestions: candidates });
+      setStep({ kind: "choose", photoPathname: pathname, previewUrl: URL.createObjectURL(photo), suggestions: candidates });
     } catch (e) {
       setError((e as Error).message);
       setStep({ kind: "pick" });
@@ -114,40 +109,6 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
         </a>
         .
       </p>
-    </div>
-  );
-}
-
-function PhotoPicker({ onPhoto }: { onPhoto: (file: File) => void }) {
-  const cameraId = useId();
-  const galleryId = useId();
-  const pick = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) onPhoto(file);
-  };
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="text-zinc-600">Take a photo of the whole Plant, or choose one you already have.</p>
-      {/*
-        Android 14+ Chrome routes a plain image input to the system photo picker, which has
-        no camera option. `capture` opens the camera directly, so the camera gets its own
-        input. Hidden on mouse-driven devices, where `capture` is ignored.
-      */}
-      <label
-        htmlFor={cameraId}
-        className="flex h-40 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-white text-lg font-medium focus-within:ring-2 focus-within:ring-green-600 pointer-fine:hidden"
-      >
-        Take a photo
-        <input id={cameraId} type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick} />
-      </label>
-      <label
-        htmlFor={galleryId}
-        className="flex cursor-pointer items-center justify-center rounded-2xl border border-zinc-300 bg-white py-3 font-medium focus-within:ring-2 focus-within:ring-green-600 pointer-fine:h-40 pointer-fine:border-2 pointer-fine:border-dashed pointer-fine:text-lg"
-      >
-        Choose a photo
-        <input id={galleryId} type="file" accept="image/*" className="sr-only" onChange={pick} />
-      </label>
     </div>
   );
 }
@@ -322,44 +283,9 @@ function SpeciesSearch({
   );
 }
 
-function RetakePrompt({
-  rejection,
-  previewUrl,
-  onRetake,
-}: {
-  rejection: PhotoRejection;
-  previewUrl: string;
-  onRetake: () => void;
-}) {
-  return (
-    <section role="alert" className="flex flex-col gap-4">
-      {/* eslint-disable-next-line @next/next/no-img-element -- local object URL preview */}
-      <img src={previewUrl} alt="The rejected photo" className="max-h-56 w-full rounded-2xl object-cover opacity-60" />
-      <div className="rounded-xl bg-amber-50 p-4 text-amber-900">
-        <p className="font-medium">
-          {rejection.verdict === "wrong_plant" ? "This looks like a different plant" : "This photo can't be used"}
-        </p>
-        <p className="mt-1 text-sm">{rejection.reason}</p>
-        <p className="mt-2 text-sm">Nothing was saved.</p>
-      </div>
-      <button type="button" onClick={onRetake} className="rounded-full bg-green-700 px-5 py-3 font-medium text-white">
-        Retake photo
-      </button>
-    </section>
-  );
-}
-
-const STATUS_STYLES: Record<HealthStatus, { label: string; className: string }> = {
-  thriving: { label: "Thriving", className: "bg-green-100 text-green-900" },
-  ok: { label: "OK", className: "bg-lime-100 text-lime-900" },
-  struggling: { label: "Struggling", className: "bg-amber-100 text-amber-900" },
-  critical: { label: "Critical", className: "bg-red-100 text-red-900" },
-};
-
 function FirstCheckInResult({ result, previewUrl }: { result: CreatePlantResponse; previewUrl: string }) {
   const { plant, firstCheckIn } = result;
   const { assessment, carePlan, recommendations } = firstCheckIn;
-  const status = STATUS_STYLES[assessment.status];
   return (
     <section className="flex flex-col gap-6">
       <div className="flex items-center gap-4">
@@ -389,7 +315,7 @@ function FirstCheckInResult({ result, previewUrl }: { result: CreatePlantRespons
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <h3 className="font-medium">Health</h3>
-          <span className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${status.className}`}>{status.label}</span>
+          <HealthStatusBadge status={assessment.status} />
         </div>
         <p className="text-zinc-700">{assessment.summary}</p>
         {assessment.issues.length > 0 && (

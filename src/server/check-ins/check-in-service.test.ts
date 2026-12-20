@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { SpeciesCandidate } from "@/contracts/species";
 import type { AssessmentInput, HealthAssessment, HealthAssessor } from "../health/health-assessor";
+import { PlantNotFoundError } from "../waterings/watering-service";
 import {
   type AddPlantInput,
+  type CheckInContext,
+  type CheckInInput,
   CheckInPhotoNotFoundError,
   createCheckInService,
   type CheckInPhotos,
   type CheckInRepository,
+  type NewCheckInRecord,
   type NewPlantRecord,
+  type SpeciesCheck,
 } from "./check-in-service";
 
 const pothos: SpeciesCandidate = {
@@ -45,8 +50,10 @@ function fakeAssessor(result: HealthAssessment) {
   return { assessor, calls };
 }
 
-function fakeRepository() {
+function fakeRepository(context: CheckInContext | null = null) {
   const saved: NewPlantRecord[] = [];
+  const checkIns: NewCheckInRecord[] = [];
+  const contextRequests: [string, string][] = [];
   const repository: CheckInRepository = {
     async createPlantWithFirstCheckIn(record) {
       saved.push(record);
@@ -56,8 +63,31 @@ function fakeRepository() {
         recommendations: record.recommendations.map((r, i) => ({ id: `rec-${i}`, ...r })),
       };
     },
+    async loadCheckInContext(ownerId, plantId) {
+      contextRequests.push([ownerId, plantId]);
+      return context;
+    },
+    async saveCheckIn(record) {
+      checkIns.push(record);
+      return {
+        checkInId: "check-in-2",
+        recommendations: record.recommendations.map((r, i) => ({ id: `new-rec-${i}`, ...r })),
+      };
+    },
   };
-  return { repository, saved };
+  return { repository, saved, checkIns, contextRequests };
+}
+
+function fakeSpeciesCheck(candidates: SpeciesCandidate[] | Error = []) {
+  const calls: Blob[] = [];
+  const speciesCheck: SpeciesCheck = {
+    async identify(photo) {
+      calls.push(photo);
+      if (candidates instanceof Error) throw candidates;
+      return candidates;
+    },
+  };
+  return { speciesCheck, calls };
 }
 
 function fakePhotos(pathnames: string[]) {
@@ -81,7 +111,8 @@ function setup(assessment: HealthAssessment) {
   const { assessor, calls } = fakeAssessor(assessment);
   const { repository, saved } = fakeRepository();
   const { photos, stored } = fakePhotos([photoPathname]);
-  const service = createCheckInService({ assessor, assessorModel: "test-model", repository, photos, now });
+  const { speciesCheck } = fakeSpeciesCheck();
+  const service = createCheckInService({ assessor, assessorModel: "test-model", repository, photos, speciesCheck, now });
   return { service, calls, saved, stored };
 }
 
@@ -202,11 +233,198 @@ describe("Check-in Service: adding a Plant", () => {
       assessorModel: "m",
       repository,
       photos,
+      speciesCheck: fakeSpeciesCheck().speciesCheck,
       now,
     });
     await expect(service.addPlant(addPothos)).rejects.toThrow("gateway down");
     expect(saved).toEqual([]);
     // The photo survives so the owner can retry without re-uploading.
     expect(stored.has(photoPathname)).toBe(true);
+  });
+});
+
+const previousPathname = "photos/owner/previous.jpg";
+
+const pothosContext: CheckInContext = {
+  species: { scientificName: "Epipremnum aureum", commonNames: ["Golden pothos"] },
+  growingConditions: { light: "low", potMaterial: "terracotta" },
+  currentCarePlan: { intervalDays: 7, toleranceDays: 2, rationale: "Typical for a pothos." },
+  previous: {
+    photoPathname: previousPathname,
+    // 05:00 UTC on Dec 4 is still Dec 3 in Los Angeles.
+    takenAt: new Date("2026-12-04T05:00:00Z"),
+    status: "ok",
+    summary: "A few yellow leaves.",
+    issues: [{ title: "Yellowing", detail: "Two lower leaves." }],
+  },
+  openRecommendations: [
+    { id: "rec-open", title: "Repot", detail: "Roots are circling." },
+    { id: "rec-mist", title: "Raise humidity", detail: "Mist or use a tray." },
+  ],
+};
+
+const later: HealthAssessment = {
+  verdict: "ok",
+  status: "struggling",
+  summary: "More yellow leaves.",
+  issues: [{ title: "Yellowing", detail: "Spread to four leaves." }],
+  comparison: "Yellowing has spread since Dec 3.",
+  carePlanRevision: { intervalDays: 10, toleranceDays: 3, rationale: "Winter, slower growth." },
+  newRecommendations: [
+    { title: " repot", detail: "Same as the open one." },
+    { title: "Move away from the vent", detail: "Dry air from the heater." },
+    { title: "Move away from the vent ", detail: "Duplicate in one Assessment." },
+  ],
+  recommendationNotes: [{ recommendationId: "rec-open", note: "More urgent." }],
+  looksResolved: ["rec-mist"],
+};
+
+const checkInPothos: CheckInInput = {
+  ownerId: "owner",
+  plantId: "plant-1",
+  photoPathname,
+  timeZone: "America/Los_Angeles",
+};
+
+function setupCheckIn({
+  assessment = later,
+  context = pothosContext,
+  stored = [photoPathname, previousPathname],
+  identified = [],
+}: {
+  assessment?: HealthAssessment;
+  context?: CheckInContext | null;
+  stored?: string[];
+  identified?: SpeciesCandidate[] | Error;
+} = {}) {
+  const { assessor, calls } = fakeAssessor(assessment);
+  const repo = fakeRepository(context);
+  const { photos, stored: photoStore } = fakePhotos(stored);
+  const { speciesCheck, calls: identifyCalls } = fakeSpeciesCheck(identified);
+  const service = createCheckInService({
+    assessor,
+    assessorModel: "test-model",
+    repository: repo.repository,
+    photos,
+    speciesCheck,
+    now,
+  });
+  return { service, calls, photoStore, identifyCalls, ...repo };
+}
+
+describe("Check-in Service: a later Check-in", () => {
+  it("gives the Assessor the previous Check-in, Care Plan, open Recommendations, Growing Conditions, date and season", async () => {
+    const { service, calls, contextRequests } = setupCheckIn();
+    await service.checkIn(checkInPothos);
+
+    expect(contextRequests).toEqual([["owner", "plant-1"]]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      species: { scientificName: "Epipremnum aureum" },
+      growingConditions: { light: "low light", "pot material": "terracotta" },
+      currentCarePlan: { intervalDays: 7, toleranceDays: 2 },
+      previous: {
+        takenOn: "2026-12-03",
+        status: "ok",
+        summary: "A few yellow leaves.",
+        issues: [{ title: "Yellowing" }],
+      },
+      openRecommendations: pothosContext.openRecommendations,
+      today: "2026-12-19",
+      season: "winter",
+    });
+    expect(calls[0].previous?.photo).toBeInstanceOf(Blob);
+  });
+
+  it("applies a Care Plan revision and records it with its rationale", async () => {
+    const { service, checkIns } = setupCheckIn();
+    const result = await service.checkIn(checkInPothos);
+
+    expect(checkIns).toHaveLength(1);
+    expect(checkIns[0]).toMatchObject({
+      plantId: "plant-1",
+      photoPathname,
+      takenAt: now(),
+      assessment: { status: "struggling", comparison: "Yellowing has spread since Dec 3.", model: "test-model" },
+      carePlanRevision: { intervalDays: 10, toleranceDays: 3, rationale: "Winter, slower growth." },
+    });
+    expect(result).toMatchObject({
+      kind: "accepted",
+      checkInId: "check-in-2",
+      assessment: { comparison: "Yellowing has spread since Dec 3." },
+      carePlanRevision: { intervalDays: 10, toleranceDays: 3 },
+    });
+  });
+
+  it("keeps the current Care Plan when the Assessment doesn't revise it", async () => {
+    const { service, checkIns } = setupCheckIn({ assessment: { ...later, carePlanRevision: null } });
+    const result = await service.checkIn(checkInPothos);
+    expect(checkIns[0].carePlanRevision).toBeNull();
+    expect(result).toMatchObject({ kind: "accepted", carePlanRevision: null });
+  });
+
+  it("does not duplicate an open Recommendation or repeat one within the Assessment", async () => {
+    const { service, checkIns } = setupCheckIn();
+    const result = await service.checkIn(checkInPothos);
+    expect(checkIns[0].recommendations.map((r) => r.title)).toEqual(["Move away from the vent"]);
+    expect(result.kind === "accepted" && result.recommendations.map((r) => r.id)).toEqual(["new-rec-0"]);
+  });
+
+  it.each([
+    ["unusable", "Too blurry."],
+    ["wrong_plant", "This is a fern."],
+  ] as const)("leaves the Care Plan and Recommendations untouched when the photo is %s", async (verdict, reason) => {
+    const { service, checkIns, photoStore } = setupCheckIn({ assessment: { verdict, reason } });
+    const result = await service.checkIn(checkInPothos);
+
+    expect(result).toEqual({ kind: "rejected", verdict, reason });
+    expect(checkIns).toEqual([]);
+    expect(photoStore.has(photoPathname)).toBe(false);
+    expect(photoStore.has(previousPathname)).toBe(true);
+  });
+
+  it("rejects a photo Pl@ntNet confidently identifies as another genus, before assessing", async () => {
+    const fern: SpeciesCandidate = { ...pothos, scientificName: "Nephrolepis exaltata", commonNames: ["Boston fern"], confidence: 0.9 };
+    const { service, calls, checkIns, photoStore, identifyCalls } = setupCheckIn({ identified: [fern] });
+    const result = await service.checkIn(checkInPothos);
+
+    expect(identifyCalls).toHaveLength(1);
+    expect(result).toEqual({
+      kind: "rejected",
+      verdict: "wrong_plant",
+      reason: "This looks like Boston fern (Nephrolepis exaltata), not Golden pothos. Retake the photo of this Plant.",
+    });
+    expect(calls).toEqual([]);
+    expect(checkIns).toEqual([]);
+    expect(photoStore.has(photoPathname)).toBe(false);
+  });
+
+  it("goes ahead when Pl@ntNet agrees at genus level or is unavailable", async () => {
+    const sibling: SpeciesCandidate = { ...pothos, scientificName: "Epipremnum pinnatum", confidence: 0.83 };
+    for (const identified of [[sibling], new Error("Pl@ntNet down")]) {
+      const { service, checkIns } = setupCheckIn({ identified });
+      expect((await service.checkIn(checkInPothos)).kind).toBe("accepted");
+      expect(checkIns).toHaveLength(1);
+    }
+  });
+
+  it("assesses without the previous Check-in when its photo can't be read", async () => {
+    const { service, calls, checkIns } = setupCheckIn({ stored: [photoPathname] });
+    await service.checkIn(checkInPothos);
+    expect(calls[0].previous).toBeNull();
+    expect(checkIns).toHaveLength(1);
+  });
+
+  it("is not found for an archived, unknown or someone else's Plant", async () => {
+    const { service, calls } = setupCheckIn({ context: null });
+    await expect(service.checkIn(checkInPothos)).rejects.toBeInstanceOf(PlantNotFoundError);
+    expect(calls).toEqual([]);
+  });
+
+  it("fails before assessing when the photo is missing", async () => {
+    const { service, calls, checkIns } = setupCheckIn({ stored: [previousPathname] });
+    await expect(service.checkIn(checkInPothos)).rejects.toBeInstanceOf(CheckInPhotoNotFoundError);
+    expect(calls).toEqual([]);
+    expect(checkIns).toEqual([]);
   });
 });
