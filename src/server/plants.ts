@@ -96,6 +96,8 @@ export async function loadPlants(
       archived: plant.archived,
       createdAt: plant.createdAt.toISOString(),
       species: { scientificName: s.scientificName, commonName: defaultCommonName(s) },
+      // `?? null`: rows cached before the field was selected lack it.
+      growingConditions: plant.growingConditions ?? null,
       photo: checkIn ? (links.get(checkIn.pathname) ?? null) : null,
       watering:
         carePlan && watering
@@ -142,6 +144,7 @@ async function queryOwnerPlants(ownerId: string) {
         id: plants.id,
         nickname: plants.nickname,
         archived: plants.archived,
+        growingConditions: plants.growingConditions,
         firstDueOn: plants.firstDueOn,
         createdAt: plants.createdAt,
       },

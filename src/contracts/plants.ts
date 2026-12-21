@@ -29,6 +29,8 @@ export const plantSummarySchema = z.object({
   archived: z.boolean(),
   createdAt: z.iso.datetime(),
   species: z.object({ scientificName: z.string(), commonName: z.string() }),
+  /** Null until the owner records any. */
+  growingConditions: growingConditionsSchema.nullable(),
   /** Signed links to the latest Check-in photo at each size. */
   photo: photoLinksSchema.nullable(),
   /** Null only for a Plant without a Care Plan. */

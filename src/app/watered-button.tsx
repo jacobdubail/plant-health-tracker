@@ -5,7 +5,7 @@ import { useState } from "react";
 import { logWateringResponseSchema } from "@/contracts/plants";
 
 /** Logs a Watering for today, then refreshes the server-rendered schedule. */
-export function WateredButton({ plantId, nickname }: { plantId: string; nickname: string }) {
+export function WateredButton({ plantId, nickname, className = "" }: { plantId: string; nickname: string; className?: string }) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "saving" | "error">("idle");
 
@@ -27,7 +27,7 @@ export function WateredButton({ plantId, nickname }: { plantId: string; nickname
       onClick={water}
       disabled={state === "saving"}
       aria-label={`Log Watering for ${nickname}`}
-      className="rounded-full bg-sky-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+      className={`rounded-full bg-sky-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50 ${className}`}
     >
       {state === "saving" ? "Saving…" : state === "error" ? "Retry" : "Watered"}
     </button>
