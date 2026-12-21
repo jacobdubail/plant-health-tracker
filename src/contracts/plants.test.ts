@@ -32,7 +32,7 @@ describe("listPlantsResponseSchema", () => {
           archived: false,
           createdAt: new Date().toISOString(),
           species: { scientificName: "x", commonName: "x" },
-          photoUrl: null,
+          photo: null,
         },
       ],
     };

@@ -1,6 +1,7 @@
 import { createCareNoteRequestSchema, type CareNotesResponse, type CreateCareNoteResponse } from "@/contracts/care";
+import { invalidate } from "@/server/cache";
 import { requireOwner } from "@/server/auth/owner";
-import { careService } from "@/server/care";
+import { cachedCareService, careService } from "@/server/care";
 import { areUuids, notFound, notFoundFor, readJson } from "@/server/care/route-helpers";
 import { careNoteView } from "@/server/care/views";
 
@@ -12,7 +13,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/plants/[pla
   if (!areUuids(plantId)) return notFound();
 
   try {
-    const body: CareNotesResponse = { careNotes: (await careService().careNotes(gate.ownerId, plantId)).map(careNoteView) };
+    const body: CareNotesResponse = { careNotes: (await cachedCareService().careNotes(gate.ownerId, plantId)).map(careNoteView) };
     return Response.json(body);
   } catch (error) {
     const response = notFoundFor(error);
@@ -33,6 +34,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/plants/[pla
 
   try {
     const note = await careService().addCareNote(gate.ownerId, plantId, parsed.data.body);
+    invalidate({ kind: "care-note", ownerId: gate.ownerId, plantId });
     const body: CreateCareNoteResponse = { careNote: careNoteView(note) };
     return Response.json(body, { status: 201 });
   } catch (error) {

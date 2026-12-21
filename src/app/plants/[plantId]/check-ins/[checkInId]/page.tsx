@@ -7,7 +7,7 @@ import { localDateIn } from "@/domain/local-date";
 import { requireOwnerPage } from "@/server/auth/owner-page";
 import { CheckInNotFoundError, checkInHistoryService } from "@/server/check-in-history";
 import { getOwnerSettings } from "@/server/owner-settings";
-import { PlantThumb } from "../../../../plant-thumb";
+import { Photo, PLANT_COLUMN_SIZES } from "@/components/photo";
 import { Health } from "../../health";
 
 export default function PastCheckInPage({ params }: PageProps<"/plants/[plantId]/check-ins/[checkInId]">) {
@@ -43,7 +43,7 @@ async function PastCheckIn({ params }: Pick<PageProps<"/plants/[plantId]/check-i
           ← {checkIn.plant.nickname}
         </Link>
       </nav>
-      <PlantThumb plant={checkIn} className="aspect-square w-full rounded-2xl" />
+      <Photo photo={checkIn.photo} size="responsive" sizes={PLANT_COLUMN_SIZES} priority className="aspect-square w-full rounded-2xl" />
       <Health assessment={{ ...checkIn, takenOn: localDateIn(checkIn.takenAt, timezone) }} />
     </>
   );

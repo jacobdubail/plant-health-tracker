@@ -1,6 +1,7 @@
 import { boolean, date, index, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { GrowingConditions } from "@/contracts/growing-conditions";
 import type { HealthIssue, HealthStatus } from "@/contracts/health";
+import type { PhotoVariantFormat } from "@/lib/photo-variants";
 
 /** Weekday numbers follow JS `Date#getDay`: 0 = Sunday … 6 = Saturday. */
 export const DEFAULT_WATERING_WEEKDAYS = [0, 3];
@@ -56,6 +57,8 @@ export const checkIns = pgTable(
       .notNull()
       .references(() => plants.id, { onDelete: "cascade" }),
     photoPathname: text("photo_pathname").notNull(),
+    /** Format of the resized copies stored next to the photo; null when it has none. */
+    photoVariants: text("photo_variants").$type<PhotoVariantFormat>(),
     takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("check_ins_plant_taken_idx").on(t.plantId, t.takenAt)],

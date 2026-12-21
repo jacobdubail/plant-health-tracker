@@ -1,3 +1,4 @@
+import { invalidate } from "@/server/cache";
 import { requireOwner } from "@/server/auth/owner";
 import { careService } from "@/server/care";
 import { areUuids, notFound, notFoundFor } from "@/server/care/route-helpers";
@@ -14,7 +15,9 @@ export async function POST(
   if (!areUuids(plantId, recommendationId)) return notFound();
 
   try {
-    return Response.json(closedRecommendationView(await careService().dismiss(gate.ownerId, plantId, recommendationId)));
+    const closed = await careService().dismiss(gate.ownerId, plantId, recommendationId);
+    invalidate({ kind: "recommendation", ownerId: gate.ownerId, plantId });
+    return Response.json(closedRecommendationView(closed));
   } catch (error) {
     const response = notFoundFor(error);
     if (response) return response;

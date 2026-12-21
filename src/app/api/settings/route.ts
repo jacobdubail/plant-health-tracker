@@ -1,4 +1,5 @@
 import { updateWateringSettingsRequestSchema, type WateringSettingsResponse } from "@/contracts/settings";
+import { invalidate } from "@/server/cache";
 import { requireOwner } from "@/server/auth/owner";
 import { getOwnerSettings, saveWateringSettings, type OwnerSettings } from "@/server/owner-settings";
 
@@ -21,5 +22,7 @@ export async function PUT(request: Request): Promise<Response> {
   if (!parsed.success) {
     return Response.json({ error: "invalid-request", issues: parsed.error.issues }, { status: 400 });
   }
-  return Response.json(toResponse(await saveWateringSettings(gate.ownerId, parsed.data)));
+  const saved = await saveWateringSettings(gate.ownerId, parsed.data);
+  invalidate({ kind: "settings", ownerId: gate.ownerId });
+  return Response.json(toResponse(saved));
 }

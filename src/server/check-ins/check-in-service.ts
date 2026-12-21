@@ -15,6 +15,7 @@ import {
   type OpenRecommendation,
   type PreviousCheckIn,
 } from "../health/health-assessor";
+import type { PhotoVariantFormat } from "@/lib/photo-variants";
 import { PlantNotFoundError } from "../waterings/watering-service";
 
 export interface NewPlantRecord {
@@ -22,6 +23,8 @@ export interface NewPlantRecord {
   nickname: string;
   species: SpeciesCandidate;
   photoPathname: string;
+  /** Format of the photo's resized copies; null when it has none. */
+  photoVariants: PhotoVariantFormat | null;
   takenAt: Date;
   growingConditions: GrowingConditions | null;
   /** A seeded Watering, or the due date to use until the first one. */
@@ -57,6 +60,7 @@ export interface CheckInContext {
 export interface NewCheckInRecord {
   plantId: string;
   photoPathname: string;
+  photoVariants: PhotoVariantFormat | null;
   takenAt: Date;
   assessment: AssessmentRecord;
   /** Appended to the Care Plan history; null keeps the current plan. */
@@ -116,6 +120,8 @@ export interface AddPlantInput {
   /** Blank or missing defaults to the Species' common name. */
   nickname?: string;
   photoPathname: string;
+  /** Format of resized copies already confirmed in storage. */
+  photoVariants?: PhotoVariantFormat | null;
   /** Skippable; empty means none recorded. */
   growingConditions?: GrowingConditions;
   lastWatered: LastWateredAnswer;
@@ -125,6 +131,7 @@ export interface CheckInInput {
   ownerId: string;
   plantId: string;
   photoPathname: string;
+  photoVariants?: PhotoVariantFormat | null;
   timeZone: string;
 }
 
@@ -244,6 +251,7 @@ export function createCheckInService({
         nickname,
         species: input.species,
         photoPathname: input.photoPathname,
+        photoVariants: input.photoVariants ?? null,
         takenAt,
         growingConditions,
         firstWatering: firstWatering(input.lastWatered, today, input.wateringWeekdays),
@@ -310,6 +318,7 @@ export function createCheckInService({
       const saved = await repository.saveCheckIn({
         plantId: input.plantId,
         photoPathname: input.photoPathname,
+        photoVariants: input.photoVariants ?? null,
         takenAt,
         assessment: { ...view, model: assessorModel },
         carePlanRevision: assessment.carePlanRevision,

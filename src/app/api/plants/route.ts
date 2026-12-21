@@ -5,12 +5,13 @@ import {
   type CreatePlantResponse,
   type ListPlantsResponse,
 } from "@/contracts/plants";
+import { invalidate } from "@/server/cache";
 import { requireOwner } from "@/server/auth/owner";
 import { checkInService } from "@/server/check-ins";
 import { CheckInPhotoNotFoundError } from "@/server/check-ins/check-in-service";
 import { HealthAssessorError } from "@/server/health/health-assessor";
 import { ensureOwnerSettings, getOwnerSettings } from "@/server/owner-settings";
-import { isOwnedPhoto } from "@/server/photos";
+import { confirmVariants, isOwnedPhoto } from "@/server/photos";
 import { listPlants, loadPlants } from "@/server/plants";
 
 /** Active Plants; `?status=archived` lists Archived Plants instead. */
@@ -38,7 +39,10 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "forbidden" }, { status: 403 });
   }
 
-  const settings = await getOwnerSettings(gate.ownerId);
+  const [settings, photoVariants] = await Promise.all([
+    getOwnerSettings(gate.ownerId),
+    confirmVariants(photoPathname, parsed.data.photoVariants),
+  ]);
   let result;
   try {
     result = await checkInService().addPlant({
@@ -48,6 +52,7 @@ export async function POST(request: Request): Promise<Response> {
       species,
       nickname,
       photoPathname,
+      photoVariants,
       growingConditions,
       lastWatered,
     });
@@ -65,9 +70,10 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json(body, { status: 422 });
   }
 
+  invalidate({ kind: "plant-added", ownerId: gate.ownerId, plantId: result.plantId });
   const {
     plants: [plant],
-  } = await loadPlants(gate.ownerId, { plantIds: [result.plantId] });
+  } = await loadPlants(gate.ownerId, { plantIds: [result.plantId], fresh: true });
   const body: CreatePlantResponse = {
     plant,
     firstCheckIn: {

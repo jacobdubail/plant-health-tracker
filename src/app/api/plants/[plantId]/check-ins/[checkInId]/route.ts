@@ -21,7 +21,7 @@ export async function GET(
       checkIn: {
         id: c.id,
         takenAt: c.takenAt.toISOString(),
-        photoUrl: c.photoUrl,
+        photo: c.photo,
         assessment: { status: c.status, summary: c.summary, issues: c.issues, comparison: c.comparison },
       },
     };

@@ -1,5 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
+import { OWNER_DATA_LIFE, ownerTag } from "./cache";
 import { db } from "./db/client";
 import { ownerSettings } from "./db/schema";
 
@@ -10,8 +12,11 @@ export async function ensureOwnerSettings(ownerId: string): Promise<void> {
   await db.insert(ownerSettings).values({ ownerId }).onConflictDoNothing();
 }
 
-/** The owner's settings, created with defaults on first use, in one round trip. */
+/** The owner's settings, created with defaults on first use. Cached; a settings save invalidates it. */
 export async function getOwnerSettings(ownerId: string): Promise<OwnerSettings> {
+  "use cache: remote";
+  cacheTag(ownerTag(ownerId));
+  cacheLife(OWNER_DATA_LIFE);
   const [row] = await db
     .insert(ownerSettings)
     .values({ ownerId })

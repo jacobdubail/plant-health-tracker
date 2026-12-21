@@ -77,8 +77,8 @@ async function Compare({ params, searchParams }: Props) {
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-4">
           <BeforeAfterSlider
-            before={{ url: before.photoUrl, label: `Before · ${label(before.takenAt)}` }}
-            after={{ url: after.photoUrl, label: `After · ${label(after.takenAt)}` }}
+            before={{ url: before.photo.full, label: `Before · ${label(before.takenAt)}` }}
+            after={{ url: after.photo.full, label: `After · ${label(after.takenAt)}` }}
           />
           <form method="get" className="flex flex-wrap items-end gap-3">
             <CheckInSelect name="before" label="Before" selected={before.id} timeline={timeline} labelOf={label} />

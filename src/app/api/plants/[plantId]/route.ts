@@ -4,6 +4,7 @@ import {
   type DeletePlantResponse,
   type PlantDetailsResponse,
 } from "@/contracts/plants";
+import { invalidate } from "@/server/cache";
 import { requireOwner } from "@/server/auth/owner";
 import { areUuids, notFound, notFoundFor, readJson } from "@/server/care/route-helpers";
 import { plantDetailsService } from "@/server/plant-details";
@@ -37,7 +38,9 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/plants/[pl
   if (!parsed.success) return Response.json({ error: "invalid-request", issues: parsed.error.issues }, { status: 400 });
 
   try {
-    const body: PlantDetailsResponse = { plant: await plantDetailsService().update(gate.ownerId, plantId, parsed.data) };
+    const plant = await plantDetailsService().update(gate.ownerId, plantId, parsed.data);
+    invalidate({ kind: "plant-changed", ownerId: gate.ownerId, plantId });
+    const body: PlantDetailsResponse = { plant };
     return Response.json(body);
   } catch (error) {
     const response = notFoundFor(error);
@@ -58,6 +61,7 @@ export async function DELETE(request: Request, ctx: RouteContext<"/api/plants/[p
 
   try {
     const { photosDeleted } = await plantLifecycleService().deletePermanently(gate.ownerId, plantId, parsed.data.confirmNickname);
+    invalidate({ kind: "plant-changed", ownerId: gate.ownerId, plantId });
     const body: DeletePlantResponse = { id: plantId.toLowerCase(), photosDeleted };
     return Response.json(body);
   } catch (error) {

@@ -1,4 +1,5 @@
 import { completeRecommendationRequestSchema } from "@/contracts/care";
+import { invalidate } from "@/server/cache";
 import { requireOwner } from "@/server/auth/owner";
 import { careService } from "@/server/care";
 import { areUuids, notFound, notFoundFor, readJson } from "@/server/care/route-helpers";
@@ -19,6 +20,7 @@ export async function POST(
 
   try {
     const closed = await careService().complete(gate.ownerId, plantId, recommendationId, parsed.data.note);
+    invalidate({ kind: "recommendation", ownerId: gate.ownerId, plantId });
     return Response.json(closedRecommendationView(closed));
   } catch (error) {
     const response = notFoundFor(error);

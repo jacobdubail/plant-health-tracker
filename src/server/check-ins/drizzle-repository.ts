@@ -34,7 +34,13 @@ export const drizzleCheckInRepository: CheckInRepository = {
         firstDueOn: first.kind === "unknown" ? first.dueOn : null,
         createdAt: record.takenAt,
       }),
-      db.insert(checkIns).values({ id: checkInId, plantId, photoPathname: record.photoPathname, takenAt: record.takenAt }),
+      db.insert(checkIns).values({
+        id: checkInId,
+        plantId,
+        photoPathname: record.photoPathname,
+        photoVariants: record.photoVariants,
+        takenAt: record.takenAt,
+      }),
       db.insert(healthAssessments).values({ checkInId, ...record.assessment }),
       db.insert(carePlanRevisions).values({ plantId, checkInId, ...record.carePlan }),
       ...(first.kind === "watered" ? [db.insert(waterings).values({ plantId, wateredOn: first.wateredOn })] : []),
@@ -108,7 +114,7 @@ export const drizzleCheckInRepository: CheckInRepository = {
     }
 
     await db.batch([
-      db.insert(checkIns).values({ id: checkInId, plantId, photoPathname: record.photoPathname, takenAt }),
+      db.insert(checkIns).values({ id: checkInId, plantId, photoPathname: record.photoPathname, photoVariants: record.photoVariants, takenAt }),
       db.insert(healthAssessments).values({ checkInId, ...record.assessment }),
       ...(record.carePlanRevision
         ? [db.insert(carePlanRevisions).values({ plantId, checkInId, ...record.carePlanRevision, createdAt: takenAt })]

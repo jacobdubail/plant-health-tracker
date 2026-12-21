@@ -1,5 +1,7 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, max } from "drizzle-orm";
+import { asc, desc, eq, inArray, max } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
+import type { PhotoLinks } from "@/contracts/photos";
 import type { PlantSummary } from "@/contracts/plants";
 import { defaultCommonName } from "@/contracts/species";
 import { localDateIn, type LocalDate } from "@/domain/local-date";
@@ -7,7 +9,8 @@ import { planWatering } from "@/domain/plant-schedules";
 import { db } from "./db/client";
 import { carePlanRevisions, checkIns, plants, species, waterings } from "./db/schema";
 import { getOwnerSettings } from "./owner-settings";
-import { signPhotoLinks } from "./photos";
+import { invalidate, OWNER_DATA_LIFE, ownerTag } from "./cache";
+import { signPhotos } from "./photos";
 import { wateringService } from "./waterings";
 
 export { PlantNotFoundError } from "./waterings";
@@ -27,48 +30,50 @@ export type PlantStatusFilter = "active" | "archived" | "any";
 /**
  * The owner's Plants with their Watering schedule, in the owner's timezone. Active only by
  * default; an Archived Plant has no schedule (`watering` is null) and is never due.
+ * Rows come from the owner's cache; the schedule and photo links are worked out here, per
+ * request, so "due today" never goes stale and links never outlive their window.
  */
 export async function loadPlants(
   ownerId: string,
-  /** `photos: false` skips signing photo links (photoUrl is null), for jobs that only need schedules. */
-  options: { plantIds?: string[]; now?: Date; photos?: boolean; status?: PlantStatusFilter } = {},
+  options: {
+    plantIds?: string[];
+    now?: Date;
+    /** `false` skips signing photo links (photo is null), for jobs that only need schedules. */
+    photos?: boolean;
+    status?: PlantStatusFilter;
+    /** Skip the cache, for reading back a write in the same request. */
+    fresh?: boolean;
+  } = {},
 ): Promise<PlantsOverview> {
   const status = options.status ?? "active";
   const now = options.now ?? new Date();
-  const settings = await getOwnerSettings(ownerId);
-  const rows = await db
-    .select({ plant: plants, species })
-    .from(plants)
-    .innerJoin(species, eq(plants.speciesId, species.id))
-    .where(
-      and(
-        eq(plants.ownerId, ownerId),
-        status === "any" ? undefined : eq(plants.archived, status === "archived"),
-        options.plantIds ? inArray(plants.id, options.plantIds) : undefined,
-      ),
-    )
-    .orderBy(asc(plants.createdAt));
+  const [settings, owned] = await Promise.all([
+    getOwnerSettings(ownerId),
+    options.fresh ? queryOwnerPlants(ownerId) : cachedOwnerPlants(ownerId),
+  ]);
+  const wanted = options.plantIds && new Set(options.plantIds.map((id) => id.toLowerCase()));
+  const rows = owned.rows.filter(
+    ({ plant }) => (status === "any" || plant.archived === (status === "archived")) && (!wanted || wanted.has(plant.id)),
+  );
 
   const today = localDateIn(now, settings.timezone);
   if (rows.length === 0) return { today, plants: [], dueToday: [], overdue: [], checkInRemindersDue: [] };
 
-  const ids = rows.map((r) => r.plant.id);
-  const [latestCheckIns, carePlans, lastWaterings] = await Promise.all([
-    latestCheckInByPlant(ids),
-    currentCarePlanByPlant(ids),
-    lastWateringByPlant(ids),
-  ]);
+  const byPlant = <T extends { plantId: string }>(list: T[]) => new Map(list.map((r) => [r.plantId, r]));
+  const latestCheckIns = byPlant(owned.latestCheckIns);
+  const carePlans = byPlant(owned.carePlans);
+  const lastWaterings = byPlant(owned.lastWaterings);
   const links =
     options.photos === false
-      ? new Map<string, string>()
-      : await signPhotoLinks([...latestCheckIns.values()].map((c) => c.pathname));
+      ? new Map<string, PhotoLinks>()
+      : await signPhotos(rows.flatMap(({ plant }) => latestCheckIns.get(plant.id) ?? []));
 
   const plan = planWatering(
     rows.map(({ plant }) => ({
       id: plant.id,
       createdAt: plant.createdAt,
       carePlan: carePlans.get(plant.id) ?? null,
-      lastWateredOn: lastWaterings.get(plant.id) ?? null,
+      lastWateredOn: lastWaterings.get(plant.id)?.lastWateredOn ?? null,
       firstDueOn: plant.firstDueOn,
       lastCheckInAt: latestCheckIns.get(plant.id)?.takenAt ?? null,
       archived: plant.archived,
@@ -88,8 +93,11 @@ export async function loadPlants(
       archived: plant.archived,
       createdAt: plant.createdAt.toISOString(),
       species: { scientificName: s.scientificName, commonName: defaultCommonName(s) },
-      photoUrl: checkIn ? (links.get(checkIn.pathname) ?? null) : null,
-      watering: carePlan && watering ? { ...carePlan, ...watering } : null,
+      photo: checkIn ? (links.get(checkIn.pathname) ?? null) : null,
+      watering:
+        carePlan && watering
+          ? { intervalDays: carePlan.intervalDays, toleranceDays: carePlan.toleranceDays, ...watering }
+          : null,
     });
   }
 
@@ -118,26 +126,61 @@ export async function logWatering(
   now: Date = new Date(),
 ): Promise<{ watering: { id: string; plantId: string; wateredOn: LocalDate }; plant: PlantSummary }> {
   const [{ id, wateredOn: day }] = await wateringService(() => now).logWaterings(ownerId, [plantId], wateredOn);
-  const { plants: [plant] } = await loadPlants(ownerId, { plantIds: [plantId], now });
+  invalidate({ kind: "waterings", ownerId, plantIds: [plantId] });
+  const { plants: [plant] } = await loadPlants(ownerId, { plantIds: [plantId], now, fresh: true });
   return { watering: { id, plantId, wateredOn: day }, plant };
 }
 
-async function latestCheckInByPlant(plantIds: string[]) {
+/** Every Plant the owner has, archived too, with what its summary needs. Plain rows, no clock. */
+async function queryOwnerPlants(ownerId: string) {
   const rows = await db
+    .select({
+      plant: {
+        id: plants.id,
+        nickname: plants.nickname,
+        archived: plants.archived,
+        firstDueOn: plants.firstDueOn,
+        createdAt: plants.createdAt,
+      },
+      species: { scientificName: species.scientificName, commonNames: species.commonNames },
+    })
+    .from(plants)
+    .innerJoin(species, eq(plants.speciesId, species.id))
+    .where(eq(plants.ownerId, ownerId))
+    .orderBy(asc(plants.createdAt));
+  const ids = rows.map((r) => r.plant.id);
+  if (ids.length === 0) return { rows, latestCheckIns: [], carePlans: [], lastWaterings: [] };
+  const [latestCheckIns, carePlans, lastWaterings] = await Promise.all([
+    latestCheckInByPlant(ids),
+    currentCarePlanByPlant(ids),
+    lastWateringByPlant(ids),
+  ]);
+  return { rows, latestCheckIns, carePlans, lastWaterings };
+}
+
+async function cachedOwnerPlants(ownerId: string): ReturnType<typeof queryOwnerPlants> {
+  "use cache: remote";
+  cacheTag(ownerTag(ownerId));
+  cacheLife(OWNER_DATA_LIFE);
+  return queryOwnerPlants(ownerId);
+}
+
+async function latestCheckInByPlant(plantIds: string[]) {
+  return db
     .selectDistinctOn([checkIns.plantId], {
       plantId: checkIns.plantId,
       pathname: checkIns.photoPathname,
+      variants: checkIns.photoVariants,
       takenAt: checkIns.takenAt,
     })
     .from(checkIns)
     .where(inArray(checkIns.plantId, plantIds))
     .orderBy(checkIns.plantId, desc(checkIns.takenAt));
-  return new Map(rows.map((r) => [r.plantId, { pathname: r.pathname, takenAt: r.takenAt }]));
 }
 
 /** The current Care Plan is each Plant's latest revision. */
 async function currentCarePlanByPlant(plantIds: string[]) {
-  const rows = await db
+  return db
     .selectDistinctOn([carePlanRevisions.plantId], {
       plantId: carePlanRevisions.plantId,
       intervalDays: carePlanRevisions.intervalDays,
@@ -146,7 +189,6 @@ async function currentCarePlanByPlant(plantIds: string[]) {
     .from(carePlanRevisions)
     .where(inArray(carePlanRevisions.plantId, plantIds))
     .orderBy(carePlanRevisions.plantId, desc(carePlanRevisions.createdAt));
-  return new Map(rows.map((r) => [r.plantId, { intervalDays: r.intervalDays, toleranceDays: r.toleranceDays }]));
 }
 
 async function lastWateringByPlant(plantIds: string[]) {
@@ -155,5 +197,5 @@ async function lastWateringByPlant(plantIds: string[]) {
     .from(waterings)
     .where(inArray(waterings.plantId, plantIds))
     .groupBy(waterings.plantId);
-  return new Map(rows.flatMap((r) => (r.lastWateredOn ? [[r.plantId, r.lastWateredOn] as const] : [])));
+  return rows.flatMap((r) => (r.lastWateredOn ? [{ plantId: r.plantId, lastWateredOn: r.lastWateredOn }] : []));
 }

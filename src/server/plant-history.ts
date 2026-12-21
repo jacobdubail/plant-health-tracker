@@ -1,16 +1,21 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
 import type { HealthAssessmentView } from "@/contracts/health";
 import { localDateIn, type LocalDate } from "@/domain/local-date";
 import type { CarePlanRevisionEntry } from "@/lib/care-plan-history";
+import { OWNER_DATA_LIFE, ownerTag, plantTag } from "./cache";
 import { db } from "./db/client";
 import { carePlanRevisions, checkIns, healthAssessments, plants } from "./db/schema";
 
 /** Child tables have no owner column, so every read joins through the owner's Plant. */
 const ownedPlant = (ownerId: string, plantId: string) => and(eq(plants.id, plantId), eq(plants.ownerId, ownerId));
 
-/** Every Care Plan revision, newest first, dated in the owner's timezone. */
+/** Every Care Plan revision, newest first, dated in the owner's timezone (part of the cache key). */
 export async function carePlanHistory(ownerId: string, plantId: string, timeZone: string): Promise<CarePlanRevisionEntry[]> {
+  "use cache: remote";
+  cacheTag(ownerTag(ownerId), plantTag(plantId));
+  cacheLife(OWNER_DATA_LIFE);
   const rows = await db
     .select({
       createdAt: carePlanRevisions.createdAt,
@@ -31,6 +36,9 @@ export interface LatestAssessment extends HealthAssessmentView {
 
 /** The Health Assessment of the Plant's latest Check-in, or null before its first. */
 export async function latestAssessment(ownerId: string, plantId: string, timeZone: string): Promise<LatestAssessment | null> {
+  "use cache: remote";
+  cacheTag(ownerTag(ownerId), plantTag(plantId));
+  cacheLife(OWNER_DATA_LIFE);
   const [row] = await db
     .select({
       takenAt: checkIns.takenAt,
