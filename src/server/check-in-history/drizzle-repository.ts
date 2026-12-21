@@ -21,6 +21,7 @@ export const drizzleCheckInHistoryRepository: CheckInHistoryRepository = {
         takenAt: checkIns.takenAt,
         photoPathname: checkIns.photoPathname,
         photoVariants: checkIns.photoVariants,
+        photoFocus: checkIns.photoFocus,
         status: healthAssessments.status,
       })
       .from(checkIns)
@@ -36,6 +37,7 @@ export const drizzleCheckInHistoryRepository: CheckInHistoryRepository = {
         takenAt: checkIns.takenAt,
         photoPathname: checkIns.photoPathname,
         photoVariants: checkIns.photoVariants,
+        photoFocus: checkIns.photoFocus,
         status: healthAssessments.status,
         summary: healthAssessments.summary,
         issues: healthAssessments.issues,

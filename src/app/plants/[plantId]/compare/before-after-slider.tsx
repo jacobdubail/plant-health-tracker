@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, type PointerEvent } from "react";
+import { objectPosition, type FocalPoint } from "@/lib/focal-point";
 
 interface SliderPhoto {
   /** The 2048px original: the slot can be wide and the two photos are compared closely. */
   url: string;
   label: string;
+  /** Where the Plant sits in the photo; null means centered. */
+  focus: FocalPoint | null;
 }
 
 /**
@@ -74,6 +77,7 @@ function Photo({ photo }: { photo: SliderPhoto }) {
       decoding="async"
       draggable={false}
       className="absolute inset-0 size-full object-cover"
+      style={{ objectPosition: objectPosition(photo.focus) }}
     />
   );
 }

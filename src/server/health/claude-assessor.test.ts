@@ -46,6 +46,7 @@ describe("Claude Health Assessor contract (recorded responses)", () => {
     expect(assessment.carePlanRevision).toEqual({ intervalDays: 10, toleranceDays: 3, rationale: expect.any(String) });
     expect(assessment.newRecommendations.map((r) => r.title)).toContain("Soften the direct sun");
     expect(assessment.comparison).toBeNull();
+    expect(assessment.focus).toEqual({ x: 0.5, y: 0.42 });
   });
 
   it("maps a dark, blurry photo to an unusable verdict with a reason", async () => {
@@ -73,6 +74,13 @@ describe("Claude Health Assessor contract (recorded responses)", () => {
 
 describe("toHealthAssessment", () => {
   const base: AssessorOutput = JSON.parse(healthy.text);
+
+  it("clamps an out-of-range focal point and drops a missing one", () => {
+    const clamped = toHealthAssessment({ ...base, focus: { x: 1.3, y: -0.1 } }, firstCheckIn);
+    expect(clamped.verdict === "ok" && clamped.focus).toEqual({ x: 1, y: 0 });
+    const missing = toHealthAssessment({ ...base, focus: null }, firstCheckIn);
+    expect(missing.verdict === "ok" && missing.focus).toBeNull();
+  });
 
   it("rejects an ok verdict with no Care Plan when the Plant has none", () => {
     expect(() => toHealthAssessment({ ...base, carePlan: null }, firstCheckIn)).toThrow(HealthAssessorError);

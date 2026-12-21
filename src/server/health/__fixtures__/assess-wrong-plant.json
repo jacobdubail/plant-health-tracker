@@ -2,5 +2,6 @@
   "model": "anthropic/claude-sonnet-5.5",
   "recordedOn": "2026-12-19",
   "photo": "pothos.jpg",
-  "text": "{\"photoQuality\":{\"verdict\":\"wrong_plant\",\"reason\":\"This looks like a variegated pothos (Marble Queen type) with heart-shaped, white and green speckled leaves, not a Fiddle Leaf Fig (Ficus lyrata), so please retake the photo of your Ficus lyrata.\"},\"status\":null,\"summary\":\"The plant in the photo is not a Ficus lyrata. It has small, heart-shaped, white and green marbled leaves, which look like a pothos. I can't judge its health against the Fiddle Leaf Fig you confirmed.\",\"issues\":[],\"comparison\":null,\"carePlan\":null,\"newRecommendations\":[],\"recommendationNotes\":[],\"looksResolvedIds\":[]}"
+  "text": "{\"photoQuality\":{\"verdict\":\"wrong_plant\",\"reason\":\"This looks like a variegated pothos (Marble Queen type) with heart-shaped, white and green speckled leaves, not a Fiddle Leaf Fig (Ficus lyrata), so please retake the photo of your Ficus lyrata.\"},\"status\":null,\"focus\":null,\"summary\":\"The plant in the photo is not a Ficus lyrata. It has small, heart-shaped, white and green marbled leaves, which look like a pothos. I can't judge its health against the Fiddle Leaf Fig you confirmed.\",\"issues\":[],\"comparison\":null,\"carePlan\":null,\"newRecommendations\":[],\"recommendationNotes\":[],\"looksResolvedIds\":[]}",
+  "note": "focus added by hand after recording (#44)"
 }

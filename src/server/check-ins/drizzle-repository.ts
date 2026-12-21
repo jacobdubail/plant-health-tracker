@@ -39,6 +39,7 @@ export const drizzleCheckInRepository: CheckInRepository = {
         plantId,
         photoPathname: record.photoPathname,
         photoVariants: record.photoVariants,
+        photoFocus: record.photoFocus,
         takenAt: record.takenAt,
       }),
       db.insert(healthAssessments).values({ checkInId, ...record.assessment }),
@@ -114,7 +115,7 @@ export const drizzleCheckInRepository: CheckInRepository = {
     }
 
     await db.batch([
-      db.insert(checkIns).values({ id: checkInId, plantId, photoPathname: record.photoPathname, photoVariants: record.photoVariants, takenAt }),
+      db.insert(checkIns).values({ id: checkInId, plantId, photoPathname: record.photoPathname, photoVariants: record.photoVariants, photoFocus: record.photoFocus, takenAt }),
       db.insert(healthAssessments).values({ checkInId, ...record.assessment }),
       ...(record.carePlanRevision
         ? [db.insert(carePlanRevisions).values({ plantId, checkInId, ...record.carePlanRevision, createdAt: takenAt })]

@@ -1,4 +1,5 @@
 import type { PhotoLinks } from "@/contracts/photos";
+import { objectPosition } from "@/lib/focal-point";
 import { PHOTO_VARIANT_WIDTHS } from "@/lib/photo-variants";
 
 const FULL_WIDTH = 2048;
@@ -12,7 +13,8 @@ type Size =
 /**
  * A Check-in photo, or a blank tile. Shape and size come from `className`; `width` and
  * `height` only give the browser a square aspect ratio so nothing shifts while it loads.
- * Pass `priority` for photos above the fold; the rest load lazily.
+ * Pass `priority` for photos above the fold; the rest load lazily. The crop centers on
+ * the photo's focal point when it has one.
  */
 export function Photo({
   photo,
@@ -27,6 +29,7 @@ export function Photo({
     loading: priority ? "eager" : "lazy",
     fetchPriority: priority ? "high" : "auto",
     decoding: "async",
+    style: { objectPosition: objectPosition(photo.focus) },
   } as const;
   if (size.size === "thumb") {
     const width = PHOTO_VARIANT_WIDTHS.thumb;

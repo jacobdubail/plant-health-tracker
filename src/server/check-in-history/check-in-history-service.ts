@@ -4,6 +4,7 @@
  */
 import type { HealthIssue, HealthStatus } from "@/contracts/health";
 import type { PhotoLinks } from "@/contracts/photos";
+import type { FocalPoint } from "@/lib/focal-point";
 import type { PhotoVariantFormat } from "@/lib/photo-variants";
 import { PlantNotFoundError } from "../waterings/watering-service";
 
@@ -13,6 +14,8 @@ export interface CheckInSummaryRecord {
   photoPathname: string;
   /** Format of the photo's resized copies; null when it has none. */
   photoVariants: PhotoVariantFormat | null;
+  /** Where the Plant sits in the photo; null means centered. */
+  photoFocus: FocalPoint | null;
   status: HealthStatus;
 }
 
@@ -35,7 +38,9 @@ export interface CheckInHistoryRepository {
 export interface CheckInHistoryDeps {
   repository: CheckInHistoryRepository;
   /** Signed links to each photo at every size, keyed by the original's pathname. */
-  signPhotos(photos: readonly { pathname: string; variants: PhotoVariantFormat | null }[]): Promise<Map<string, PhotoLinks>>;
+  signPhotos(
+    photos: readonly { pathname: string; variants: PhotoVariantFormat | null; focus: FocalPoint | null }[],
+  ): Promise<Map<string, PhotoLinks>>;
 }
 
 export class CheckInNotFoundError extends Error {
@@ -45,16 +50,17 @@ export class CheckInNotFoundError extends Error {
   }
 }
 
-type WithPhoto<T> = Omit<T, "photoPathname" | "photoVariants"> & { photo: PhotoLinks };
+type WithPhoto<T> = Omit<T, "photoPathname" | "photoVariants" | "photoFocus"> & { photo: PhotoLinks };
 
 export type TimelineEntry = WithPhoto<CheckInSummaryRecord>;
 export type PastCheckIn = WithPhoto<CheckInDetailRecord>;
 
-const stored = (c: CheckInSummaryRecord) => ({ pathname: c.photoPathname, variants: c.photoVariants });
+const stored = (c: CheckInSummaryRecord) => ({ pathname: c.photoPathname, variants: c.photoVariants, focus: c.photoFocus });
 
 function withPhoto<T extends CheckInSummaryRecord>(record: T, links: Map<string, PhotoLinks>): WithPhoto<T> {
-  const { photoPathname, photoVariants, ...rest } = record;
+  const { photoPathname, photoVariants, photoFocus, ...rest } = record;
   void photoVariants;
+  void photoFocus;
   return { ...rest, photo: links.get(photoPathname)! };
 }
 

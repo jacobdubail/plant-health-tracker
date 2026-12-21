@@ -2,6 +2,7 @@ import "server-only";
 import { del, get, head, issueSignedToken, presignUrl, type IssuedSignedToken } from "@vercel/blob";
 import { cacheLife, io } from "next/cache";
 import type { PhotoLinks } from "@/contracts/photos";
+import { toFocalPoint, type FocalPoint } from "@/lib/focal-point";
 import { allPhotoPathnames, photoPathnames, type PhotoVariantFormat } from "@/lib/photo-variants";
 import { linkValidUntil, LINK_WINDOW_MS } from "./photo-link-window";
 
@@ -11,6 +12,8 @@ export { isOwnedPhoto, ownerPhotoPrefix } from "./photo-paths";
 export interface StoredPhoto {
   pathname: string;
   variants: PhotoVariantFormat | null;
+  /** Where the Plant sits in the photo; null or missing means centered. */
+  focus?: FocalPoint | null;
 }
 
 export async function readPhoto(pathname: string): Promise<Blob | null> {
@@ -81,10 +84,11 @@ export async function signPhotos(photos: readonly StoredPhoto[]): Promise<Map<st
   const sign = async (pathname: string) =>
     (await presignUrl(token, { operation: "get", pathname, access: "private", validUntil })).presignedUrl;
   await Promise.all(
-    photos.map(async ({ pathname, variants }) => {
+    photos.map(async ({ pathname, variants, focus }) => {
       const paths = photoPathnames(pathname, variants);
       const [full, large, thumb] = await Promise.all([sign(paths.full), sign(paths.large), sign(paths.thumb)]);
-      links.set(pathname, { full, large, thumb });
+      // Re-checked here: cached rows from before the column existed, or a hand-edited row.
+      links.set(pathname, { full, large, thumb, focus: toFocalPoint(focus) });
     }),
   );
   return links;

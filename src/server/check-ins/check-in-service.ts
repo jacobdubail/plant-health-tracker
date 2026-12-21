@@ -15,6 +15,7 @@ import {
   type OpenRecommendation,
   type PreviousCheckIn,
 } from "../health/health-assessor";
+import type { FocalPoint } from "@/lib/focal-point";
 import type { PhotoVariantFormat } from "@/lib/photo-variants";
 import { PlantNotFoundError } from "../waterings/watering-service";
 
@@ -25,6 +26,8 @@ export interface NewPlantRecord {
   photoPathname: string;
   /** Format of the photo's resized copies; null when it has none. */
   photoVariants: PhotoVariantFormat | null;
+  /** Where the Plant sits in the photo; null means centered. */
+  photoFocus: FocalPoint | null;
   takenAt: Date;
   growingConditions: GrowingConditions | null;
   /** A seeded Watering, or the due date to use until the first one. */
@@ -61,6 +64,7 @@ export interface NewCheckInRecord {
   plantId: string;
   photoPathname: string;
   photoVariants: PhotoVariantFormat | null;
+  photoFocus: FocalPoint | null;
   takenAt: Date;
   assessment: AssessmentRecord;
   /** Appended to the Care Plan history; null keeps the current plan. */
@@ -252,6 +256,7 @@ export function createCheckInService({
         species: input.species,
         photoPathname: input.photoPathname,
         photoVariants: input.photoVariants ?? null,
+        photoFocus: assessment.focus,
         takenAt,
         growingConditions,
         firstWatering: firstWatering(input.lastWatered, today, input.wateringWeekdays),
@@ -319,6 +324,7 @@ export function createCheckInService({
         plantId: input.plantId,
         photoPathname: input.photoPathname,
         photoVariants: input.photoVariants ?? null,
+        photoFocus: assessment.focus,
         takenAt,
         assessment: { ...view, model: assessorModel },
         carePlanRevision: assessment.carePlanRevision,

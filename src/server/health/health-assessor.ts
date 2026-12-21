@@ -1,5 +1,6 @@
 import type { CarePlan, HealthIssue, HealthStatus } from "@/contracts/health";
 import type { LocalDate } from "@/domain/local-date";
+import type { FocalPoint } from "@/lib/focal-point";
 
 export type Season = "winter" | "spring" | "summer" | "autumn";
 
@@ -42,6 +43,8 @@ export type HealthAssessment =
   | {
       verdict: "ok";
       status: HealthStatus;
+      /** Where the Plant sits in the photo; null means crop centered. */
+      focus: FocalPoint | null;
       summary: string;
       issues: HealthIssue[];
       comparison: string | null;
