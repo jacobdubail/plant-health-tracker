@@ -19,7 +19,7 @@ const response: CreateCheckInResponse = {
     archived: false,
     createdAt: "2026-12-01T18:00:00.000Z",
     species: { scientificName: "Epipremnum aureum", commonName: "Golden pothos" },
-    photoUrl: null,
+    photo: null,
     watering: null,
   },
 };
@@ -29,6 +29,13 @@ describe("createCheckInRequestSchema", () => {
     expect(createCheckInRequestSchema.safeParse({}).success).toBe(false);
     expect(createCheckInRequestSchema.safeParse({ photoPathname: "" }).success).toBe(false);
     expect(createCheckInRequestSchema.parse({ photoPathname: "photos/o/a.jpg" })).toEqual({ photoPathname: "photos/o/a.jpg" });
+  });
+
+  it("takes the format of the resized copies, or none", () => {
+    const photoPathname = "photos/o/a.jpg";
+    expect(createCheckInRequestSchema.parse({ photoPathname, photoVariants: "webp" }).photoVariants).toBe("webp");
+    expect(createCheckInRequestSchema.parse({ photoPathname, photoVariants: null }).photoVariants).toBeNull();
+    expect(createCheckInRequestSchema.safeParse({ photoPathname, photoVariants: "png" }).success).toBe(false);
   });
 });
 
@@ -53,19 +60,26 @@ describe("createCheckInResponseSchema", () => {
   });
 });
 
+const PHOTO = { full: "https://blob.example/a.jpg?sig=1", large: "https://blob.example/a-w1200.webp?sig=1", thumb: "https://blob.example/a-w400.webp?sig=1" };
+
 describe("checkInTimelineResponseSchema", () => {
-  it("accepts Check-ins with a signed photo link or none", () => {
+  it("accepts Check-ins with signed photo links at each size", () => {
     const body = {
       checkIns: [
-        { id: crypto.randomUUID(), takenAt: "2026-12-03T18:00:00.000Z", status: "ok", photoUrl: "https://blob.example/a.jpg?sig=1" },
-        { id: crypto.randomUUID(), takenAt: "2026-12-19T18:00:00.000Z", status: "struggling", photoUrl: null },
+        { id: crypto.randomUUID(), takenAt: "2026-12-03T18:00:00.000Z", status: "ok", photo: PHOTO },
+        { id: crypto.randomUUID(), takenAt: "2026-12-19T18:00:00.000Z", status: "struggling", photo: PHOTO },
       ],
     };
     expect(checkInTimelineResponseSchema.parse(body)).toEqual(body);
   });
 
+  it("rejects a Check-in missing a size", () => {
+    const entry = { id: crypto.randomUUID(), takenAt: "2026-12-03T18:00:00.000Z", status: "ok", photo: { full: PHOTO.full } };
+    expect(checkInTimelineResponseSchema.safeParse({ checkIns: [entry] }).success).toBe(false);
+  });
+
   it("rejects an unknown status", () => {
-    const entry = { id: crypto.randomUUID(), takenAt: "2026-12-03T18:00:00.000Z", status: "dead", photoUrl: null };
+    const entry = { id: crypto.randomUUID(), takenAt: "2026-12-03T18:00:00.000Z", status: "dead", photo: PHOTO };
     expect(checkInTimelineResponseSchema.safeParse({ checkIns: [entry] }).success).toBe(false);
   });
 });
@@ -76,7 +90,7 @@ describe("pastCheckInResponseSchema", () => {
       checkIn: {
         id: crypto.randomUUID(),
         takenAt: "2026-12-19T18:00:00.000Z",
-        photoUrl: "https://blob.example/b.jpg?sig=1",
+        photo: PHOTO,
         assessment: { status: "struggling", summary: "More yellow.", issues: [{ title: "Yellowing", detail: "Four leaves." }], comparison: "Spread since Dec 3." },
       },
     };

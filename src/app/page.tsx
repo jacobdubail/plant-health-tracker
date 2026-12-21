@@ -4,10 +4,10 @@ import { Suspense } from "react";
 import type { PlantSummary } from "@/contracts/plants";
 import { dueLabel, formatDay } from "@/lib/due-label";
 import { requireOwnerPage } from "@/server/auth/owner-page";
-import { careService } from "@/server/care";
+import { cachedCareService } from "@/server/care";
 import { loadPlants } from "@/server/plants";
+import { Photo } from "@/components/photo";
 import { Loading, Skeleton } from "@/components/skeleton";
-import { PlantThumb } from "./plant-thumb";
 import { WateredButton } from "./watered-button";
 
 export default function HomePage() {
@@ -38,7 +38,7 @@ async function Overview() {
   const ownerId = await requireOwnerPage();
   const [{ today, plants, dueToday, overdue }, openRecommendations] = await Promise.all([
     loadPlants(ownerId),
-    careService().openRecommendationCount(ownerId),
+    cachedCareService().openRecommendationCount(ownerId),
   ]);
 
   if (plants.length === 0) {
@@ -138,7 +138,7 @@ function ArchivedLink() {
 function TodayRow({ plant, today, overdue = false }: { plant: PlantSummary; today: string; overdue?: boolean }) {
   return (
     <li className="flex items-center gap-3 py-2">
-      <PlantThumb plant={plant} className="size-12 rounded-xl" />
+      <Photo photo={plant.photo} size="thumb" priority className="size-12 rounded-xl" />
       <div className="flex min-w-0 flex-1 flex-col">
         <Link href={`/plants/${plant.id}`} className="truncate font-medium">
           {plant.nickname}
@@ -158,7 +158,7 @@ function PlantCard({ plant, today }: { plant: PlantSummary; today: string }) {
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-sm">
       <Link href={`/plants/${plant.id}`} tabIndex={-1} aria-hidden>
-        <PlantThumb plant={plant} className="aspect-square w-full" />
+        <Photo photo={plant.photo} size="thumb" className="aspect-square w-full" />
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div>

@@ -7,12 +7,12 @@ import { Loading, SectionSkeleton, Skeleton, SkeletonLines } from "@/components/
 import { localDateIn } from "@/domain/local-date";
 import { formatDay } from "@/lib/due-label";
 import { requireOwnerPage } from "@/server/auth/owner-page";
-import { careService } from "@/server/care";
+import { cachedCareService } from "@/server/care";
 import { checkInHistoryService } from "@/server/check-in-history";
 import { getOwnerSettings } from "@/server/owner-settings";
 import { carePlanHistory, latestAssessment } from "@/server/plant-history";
 import { loadPlants } from "@/server/plants";
-import { PlantNotFoundError, wateringService } from "@/server/waterings";
+import { cachedWateringService, PlantNotFoundError } from "@/server/waterings";
 import { ArchivePlantButton, UnarchivePlantButton } from "./archive-buttons";
 import { CareNoteForm } from "./care-note-form";
 import { CareNotes } from "./care-notes";
@@ -44,10 +44,11 @@ export default function PlantPage({ params }: PageProps<"/plants/[plantId]">) {
 /** Starts every query for the page at once, so no section waits on another. */
 function loadPlantPage(ownerId: string, plantId: string) {
   const timezone = getOwnerSettings(ownerId).then((s) => s.timezone);
-  const careNotes = careService()
+  const care = cachedCareService();
+  const careNotes = care
     .careNotes(ownerId, plantId)
     .catch(nullIfNotFound);
-  const openRecommendations = careService()
+  const openRecommendations = care
     .openRecommendations(ownerId, plantId)
     .catch(nullIfNotFound);
   const timeline = checkInHistoryService()
@@ -55,7 +56,7 @@ function loadPlantPage(ownerId: string, plantId: string) {
     .catch(nullIfNotFound);
   return {
     plant: loadPlants(ownerId, { plantIds: [plantId], status: "any" }),
-    wateringHistory: wateringService().history(ownerId, plantId).catch(nullIfNotFound),
+    wateringHistory: cachedWateringService().history(ownerId, plantId).catch(nullIfNotFound),
     assessment: timezone.then((tz) => latestAssessment(ownerId, plantId, tz)),
     revisions: timezone.then((tz) => carePlanHistory(ownerId, plantId, tz)),
     notes: Promise.all([careNotes, timezone]).then(([list, tz]) =>

@@ -15,6 +15,7 @@ import {
   type SpeciesCandidate,
 } from "@/contracts/species";
 import { formatDay } from "@/lib/due-label";
+import type { PhotoVariantFormat } from "@/lib/photo-variants";
 import { uploadPhoto } from "@/lib/upload-photo";
 import { GrowingConditionsFields } from "@/components/growing-conditions-fields";
 import { LastWateredField, readPlantDetails } from "./plant-details-fields";
@@ -22,7 +23,13 @@ import { LastWateredField, readPlantDetails } from "./plant-details-fields";
 type Step =
   | { kind: "pick" }
   | { kind: "working"; message: string }
-  | { kind: "choose"; photoPathname: string; previewUrl: string; suggestions: SpeciesCandidate[] }
+  | {
+      kind: "choose";
+      photoPathname: string;
+      photoVariants: PhotoVariantFormat | null;
+      previewUrl: string;
+      suggestions: SpeciesCandidate[];
+    }
   | { kind: "retake"; rejection: PhotoRejection; previewUrl: string }
   | { kind: "result"; result: CreatePlantResponse; previewUrl: string };
 
@@ -34,7 +41,7 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
   async function handlePhoto(file: File) {
     setError(null);
     try {
-      const { photo, pathname } = await uploadPhoto(file, photoPrefix, (message) => setStep({ kind: "working", message }));
+      const { photo, pathname, variants } = await uploadPhoto(file, photoPrefix, (message) => setStep({ kind: "working", message }));
       setStep({ kind: "working", message: "Identifying Species…" });
       const response = await fetch("/api/species/identify", {
         method: "POST",
@@ -43,7 +50,13 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
       });
       if (!response.ok) throw new Error("Identification failed. Try again, or search by name below.");
       const { candidates } = speciesCandidatesResponseSchema.parse(await response.json());
-      setStep({ kind: "choose", photoPathname: pathname, previewUrl: URL.createObjectURL(photo), suggestions: candidates });
+      setStep({
+        kind: "choose",
+        photoPathname: pathname,
+        photoVariants: variants,
+        previewUrl: URL.createObjectURL(photo),
+        suggestions: candidates,
+      });
     } catch (e) {
       setError((e as Error).message);
       setStep({ kind: "pick" });
@@ -107,7 +120,10 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
           previewUrl={step.previewUrl}
           suggestions={step.suggestions}
           onSave={(species, nickname, details) =>
-            savePlant({ species, nickname, photoPathname: step.photoPathname, ...details }, step.previewUrl)
+            savePlant(
+              { species, nickname, photoPathname: step.photoPathname, photoVariants: step.photoVariants, ...details },
+              step.previewUrl,
+            )
           }
         />
       )}

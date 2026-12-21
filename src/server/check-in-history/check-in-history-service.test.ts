@@ -21,6 +21,7 @@ const checkIns: CheckInDetailRecord[] = [
     id: "second",
     takenAt: day(19),
     photoPathname: "photos/o/b.jpg",
+    photoVariants: "webp",
     status: "struggling",
     summary: "More yellow leaves.",
     issues: [{ title: "Yellowing", detail: "Four leaves." }],
@@ -31,6 +32,7 @@ const checkIns: CheckInDetailRecord[] = [
     id: "first",
     takenAt: day(3),
     photoPathname: "photos/o/a.jpg",
+    photoVariants: null,
     status: "ok",
     summary: "A few yellow leaves.",
     issues: [],
@@ -41,6 +43,7 @@ const checkIns: CheckInDetailRecord[] = [
     id: "their-check-in",
     takenAt: day(4),
     photoPathname: "photos/x/c.jpg",
+    photoVariants: null,
     status: "ok",
     summary: "",
     issues: [],
@@ -49,8 +52,14 @@ const checkIns: CheckInDetailRecord[] = [
   },
 ];
 
+const links = (pathname: string) => ({
+  full: `https://signed.example/${pathname}`,
+  large: `https://signed.example/${pathname}?w=1200`,
+  thumb: `https://signed.example/${pathname}?w=400`,
+});
+
 function setup() {
-  const signed: string[][] = [];
+  const signed: { pathname: string; variants: string | null }[][] = [];
   const repository: CheckInHistoryRepository = {
     async isOwnedPlant(ownerId, plantId) {
       return plants.some((p) => p.id === plantId && p.ownerId === ownerId);
@@ -59,7 +68,7 @@ function setup() {
       return checkIns
         .filter((c) => c.plant.id === plantId)
         .sort((a, b) => +a.takenAt - +b.takenAt)
-        .map(({ id, takenAt, photoPathname, status }) => ({ id, takenAt, photoPathname, status }));
+        .map(({ id, takenAt, photoPathname, photoVariants, status }) => ({ id, takenAt, photoPathname, photoVariants, status }));
     },
     async findCheckIn(ownerId, plantId, checkInId) {
       const owned = plants.some((p) => p.id === plantId && p.ownerId === ownerId);
@@ -69,27 +78,32 @@ function setup() {
   };
   const service = createCheckInHistoryService({
     repository,
-    async signPhotoLinks(pathnames) {
-      signed.push([...pathnames]);
-      return new Map(pathnames.map((p) => [p, `https://signed.example/${p}`]));
+    async signPhotos(photos) {
+      signed.push([...photos]);
+      return new Map(photos.map(({ pathname }) => [pathname, links(pathname)]));
     },
   });
   return { service, signed };
 }
 
 describe("Check-in History: timeline", () => {
-  it("lists a Plant's Check-ins oldest first with date, status and a signed photo link", async () => {
+  it("lists a Plant's Check-ins oldest first with date, status and signed photo links", async () => {
     const { service } = setup();
     expect(await service.timeline(OWNER, "pothos")).toEqual([
-      { id: "first", takenAt: day(3), status: "ok", photoUrl: "https://signed.example/photos/o/a.jpg" },
-      { id: "second", takenAt: day(19), status: "struggling", photoUrl: "https://signed.example/photos/o/b.jpg" },
+      { id: "first", takenAt: day(3), status: "ok", photo: links("photos/o/a.jpg") },
+      { id: "second", takenAt: day(19), status: "struggling", photo: links("photos/o/b.jpg") },
     ]);
   });
 
   it("signs every photo in one batch", async () => {
     const { service, signed } = setup();
     await service.timeline(OWNER, "pothos");
-    expect(signed).toEqual([["photos/o/a.jpg", "photos/o/b.jpg"]]);
+    expect(signed).toEqual([
+      [
+        { pathname: "photos/o/a.jpg", variants: null },
+        { pathname: "photos/o/b.jpg", variants: "webp" },
+      ],
+    ]);
   });
 
   it("keeps an archived Plant's history and is empty when it has no Check-ins", async () => {
@@ -111,7 +125,7 @@ describe("Check-in History: a past Check-in", () => {
     expect(await service.checkIn(OWNER, "pothos", "second")).toEqual({
       id: "second",
       takenAt: day(19),
-      photoUrl: "https://signed.example/photos/o/b.jpg",
+      photo: links("photos/o/b.jpg"),
       status: "struggling",
       summary: "More yellow leaves.",
       issues: [{ title: "Yellowing", detail: "Four leaves." }],

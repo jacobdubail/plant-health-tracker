@@ -3,7 +3,8 @@
 import { useState, type PointerEvent } from "react";
 
 interface SliderPhoto {
-  url: string | null;
+  /** The 2048px original: the slot can be wide and the two photos are compared closely. */
+  url: string;
   label: string;
 }
 
@@ -63,10 +64,16 @@ export function BeforeAfterSlider({ before, after }: { before: SliderPhoto; afte
 }
 
 function Photo({ photo }: { photo: SliderPhoto }) {
-  return photo.url ? (
-    // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link to a private photo
-    <img src={photo.url} alt={photo.label} draggable={false} className="absolute inset-0 size-full object-cover" />
-  ) : (
-    <div className="absolute inset-0 flex items-center justify-center text-sm text-subtle">Photo unavailable</div>
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- signed link to a private photo
+    <img
+      src={photo.url}
+      alt={photo.label}
+      width={2048}
+      height={2048}
+      decoding="async"
+      draggable={false}
+      className="absolute inset-0 size-full object-cover"
+    />
   );
 }

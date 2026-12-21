@@ -1,4 +1,5 @@
 import { logWateringsRequestSchema, type LogWateringsResponse } from "@/contracts/waterings";
+import { invalidate } from "@/server/cache";
 import { requireOwner } from "@/server/auth/owner";
 import { loadPlants } from "@/server/plants";
 import { FutureWateringError, PlantNotFoundError, wateringService } from "@/server/waterings";
@@ -16,7 +17,8 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const { plantIds, wateredOn } = parsed.data;
     const logged = await wateringService().logWaterings(gate.ownerId, plantIds, wateredOn);
-    const { plants } = await loadPlants(gate.ownerId, { plantIds: logged.map((w) => w.plantId) });
+    invalidate({ kind: "waterings", ownerId: gate.ownerId, plantIds: logged.map((w) => w.plantId) });
+    const { plants } = await loadPlants(gate.ownerId, { plantIds: logged.map((w) => w.plantId), fresh: true });
     const body: LogWateringsResponse = {
       waterings: logged.map(({ id, plantId, wateredOn: day }) => ({ id, plantId, wateredOn: day })),
       plants,

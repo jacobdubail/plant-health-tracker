@@ -1,15 +1,16 @@
 import Link from "next/link";
 import type { HealthStatus } from "@/contracts/health";
+import type { PhotoLinks } from "@/contracts/photos";
 import type { LocalDate } from "@/domain/local-date";
 import { HealthStatusBadge } from "@/components/health-status";
 import { formatDay } from "@/lib/due-label";
-import { PlantThumb } from "../../plant-thumb";
+import { Photo } from "@/components/photo";
 
 export interface TimelineCheckIn {
   id: string;
   takenOn: LocalDate;
   status: HealthStatus;
-  photoUrl: string | null;
+  photo: PhotoLinks;
 }
 
 /**
@@ -23,7 +24,7 @@ export function PhotoTimeline({ plantId, checkIns }: { plantId: string; checkIns
       {checkIns.toReversed().map((c) => (
         <li key={c.id} className="shrink-0">
           <Link href={`/plants/${plantId}/check-ins/${c.id}`} className="flex w-28 flex-col gap-1.5">
-            <PlantThumb plant={c} className="aspect-square w-28 rounded-xl" />
+            <Photo photo={c.photo} size="thumb" className="aspect-square w-28 rounded-xl" />
             <time dateTime={c.takenOn} className="text-sm text-muted">
               {formatDay(c.takenOn)}
             </time>

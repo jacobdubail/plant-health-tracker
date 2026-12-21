@@ -5,7 +5,7 @@ import type { PlantSummary } from "@/contracts/plants";
 import { dueLabel } from "@/lib/due-label";
 import { requireOwnerPage } from "@/server/auth/owner-page";
 import { loadPlants } from "@/server/plants";
-import { PlantThumb } from "../plant-thumb";
+import { Photo } from "@/components/photo";
 import { WateringForm } from "./watering-form";
 
 /** "Watered all due": every due and overdue Plant, all ticked; untick any that were skipped. */
@@ -56,7 +56,7 @@ function DuePlantOption({ plant, today }: { plant: PlantSummary; today: string }
     <li>
       <label className="flex cursor-pointer items-center gap-3 py-2">
         <input type="checkbox" name="plantId" value={plant.id} defaultChecked className="size-5 accent-sky-700" />
-        <PlantThumb plant={plant} className="size-12 rounded-xl" />
+        <Photo photo={plant.photo} size="thumb" className="size-12 rounded-xl" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{plant.nickname}</span>
           {overdue && plant.watering && (

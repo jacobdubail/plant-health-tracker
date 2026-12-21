@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LAST_WATERED_ANSWERS } from "@/domain/first-watering";
 import { growingConditionsSchema } from "./growing-conditions";
+import { photoLinksSchema, photoVariantsSchema } from "./photos";
 import { carePlanSchema, healthAssessmentSchema, recommendationSchema } from "./health";
 import { speciesCandidateSchema } from "./species";
 
@@ -28,8 +29,8 @@ export const plantSummarySchema = z.object({
   archived: z.boolean(),
   createdAt: z.iso.datetime(),
   species: z.object({ scientificName: z.string(), commonName: z.string() }),
-  /** Short-lived signed link to the latest Check-in photo. */
-  photoUrl: z.url().nullable(),
+  /** Signed links to the latest Check-in photo at each size. */
+  photo: photoLinksSchema.nullable(),
   /** Null only for a Plant without a Care Plan. */
   watering: plantWateringSchema.nullable(),
 });
@@ -43,6 +44,7 @@ export const createPlantRequestSchema = z.object({
   nickname: z.string().trim().max(80).optional(),
   species: speciesCandidateSchema,
   photoPathname: z.string().min(1),
+  photoVariants: photoVariantsSchema,
   growingConditions: growingConditionsSchema.optional(),
   /** Seeds the first Watering; "not-sure" makes the Plant due on the next Watering Day. */
   lastWatered: z.enum(LAST_WATERED_ANSWERS),

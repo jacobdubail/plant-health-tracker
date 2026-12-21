@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { RowsSkeleton } from "@/components/skeleton";
 import { requireOwnerPage } from "@/server/auth/owner-page";
 import { listPlants } from "@/server/plants";
-import { PlantThumb } from "../../plant-thumb";
+import { Photo } from "@/components/photo";
 
 export default function ArchivedPlantsPage() {
   return (
@@ -29,7 +29,7 @@ async function ArchivedPlants() {
       {plants.map((plant) => (
         <li key={plant.id}>
           <Link href={`/plants/${plant.id}`} className="flex flex-col gap-2">
-            <PlantThumb plant={plant} className="aspect-square w-full rounded-2xl grayscale" />
+            <Photo photo={plant.photo} size="thumb" className="aspect-square w-full rounded-2xl grayscale" />
             <span className="font-medium">{plant.nickname}</span>
             <span className="text-sm italic text-muted">{plant.species.scientificName}</span>
           </Link>

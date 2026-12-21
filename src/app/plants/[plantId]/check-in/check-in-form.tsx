@@ -20,9 +20,9 @@ export function CheckInForm({ plantId, photoPrefix }: { plantId: string; photoPr
 
   async function checkIn(file: File) {
     try {
-      const { photo, pathname } = await uploadPhoto(file, photoPrefix, (message) => setState({ kind: "working", message }));
+      const { photo, pathname, variants } = await uploadPhoto(file, photoPrefix, (message) => setState({ kind: "working", message }));
       setState({ kind: "working", message: "Looking over the photo. This can take up to half a minute." });
-      const request: CreateCheckInRequest = { photoPathname: pathname };
+      const request: CreateCheckInRequest = { photoPathname: pathname, photoVariants: variants };
       const response = await fetch(`/api/plants/${plantId}/check-ins`, {
         method: "POST",
         headers: { "content-type": "application/json" },

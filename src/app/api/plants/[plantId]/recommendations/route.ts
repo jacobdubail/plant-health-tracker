@@ -1,6 +1,6 @@
 import type { OpenRecommendationsResponse } from "@/contracts/care";
 import { requireOwner } from "@/server/auth/owner";
-import { careService } from "@/server/care";
+import { cachedCareService } from "@/server/care";
 import { areUuids, notFound, notFoundFor } from "@/server/care/route-helpers";
 
 /** The Plant's open Recommendations, oldest first. */
@@ -11,7 +11,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/plants/[pla
   if (!areUuids(plantId)) return notFound();
 
   try {
-    const open = await careService().openRecommendations(gate.ownerId, plantId);
+    const open = await cachedCareService().openRecommendations(gate.ownerId, plantId);
     const body: OpenRecommendationsResponse = {
       recommendations: open.map(({ id, title, detail, looksResolved, notes }) => ({
         id,

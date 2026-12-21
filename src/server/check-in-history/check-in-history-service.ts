@@ -3,12 +3,16 @@
  * written at the time. Read-only. Dependencies are injected so tests use fakes.
  */
 import type { HealthIssue, HealthStatus } from "@/contracts/health";
+import type { PhotoLinks } from "@/contracts/photos";
+import type { PhotoVariantFormat } from "@/lib/photo-variants";
 import { PlantNotFoundError } from "../waterings/watering-service";
 
 export interface CheckInSummaryRecord {
   id: string;
   takenAt: Date;
   photoPathname: string;
+  /** Format of the photo's resized copies; null when it has none. */
+  photoVariants: PhotoVariantFormat | null;
   status: HealthStatus;
 }
 
@@ -30,8 +34,8 @@ export interface CheckInHistoryRepository {
 
 export interface CheckInHistoryDeps {
   repository: CheckInHistoryRepository;
-  /** Short-lived signed links for private photos, keyed by pathname. */
-  signPhotoLinks(pathnames: readonly string[]): Promise<Map<string, string>>;
+  /** Signed links to each photo at every size, keyed by the original's pathname. */
+  signPhotos(photos: readonly { pathname: string; variants: PhotoVariantFormat | null }[]): Promise<Map<string, PhotoLinks>>;
 }
 
 export class CheckInNotFoundError extends Error {
@@ -41,23 +45,27 @@ export class CheckInNotFoundError extends Error {
   }
 }
 
-type WithPhoto<T> = Omit<T, "photoPathname"> & { photoUrl: string | null };
+type WithPhoto<T> = Omit<T, "photoPathname" | "photoVariants"> & { photo: PhotoLinks };
 
 export type TimelineEntry = WithPhoto<CheckInSummaryRecord>;
 export type PastCheckIn = WithPhoto<CheckInDetailRecord>;
 
-function withPhoto<T extends { photoPathname: string }>({ photoPathname, ...rest }: T, links: Map<string, string>) {
-  return { ...rest, photoUrl: links.get(photoPathname) ?? null };
+const stored = (c: CheckInSummaryRecord) => ({ pathname: c.photoPathname, variants: c.photoVariants });
+
+function withPhoto<T extends CheckInSummaryRecord>(record: T, links: Map<string, PhotoLinks>): WithPhoto<T> {
+  const { photoPathname, photoVariants, ...rest } = record;
+  void photoVariants;
+  return { ...rest, photo: links.get(photoPathname)! };
 }
 
-export function createCheckInHistoryService({ repository, signPhotoLinks }: CheckInHistoryDeps) {
+export function createCheckInHistoryService({ repository, signPhotos }: CheckInHistoryDeps) {
   return {
-    /** The Plant's Check-ins oldest first, each with a signed photo link. */
+    /** The Plant's Check-ins oldest first, each with signed photo links. */
     async timeline(ownerId: string, plantId: string): Promise<TimelineEntry[]> {
       const id = plantId.toLowerCase();
       if (!(await repository.isOwnedPlant(ownerId, id))) throw new PlantNotFoundError([plantId]);
       const checkIns = await repository.listCheckIns(id);
-      const links = await signPhotoLinks(checkIns.map((c) => c.photoPathname));
+      const links = await signPhotos(checkIns.map(stored));
       return checkIns.map((c) => withPhoto(c, links));
     },
 
@@ -65,7 +73,7 @@ export function createCheckInHistoryService({ repository, signPhotoLinks }: Chec
     async checkIn(ownerId: string, plantId: string, checkInId: string): Promise<PastCheckIn> {
       const found = await repository.findCheckIn(ownerId, plantId.toLowerCase(), checkInId.toLowerCase());
       if (!found) throw new CheckInNotFoundError(checkInId);
-      return withPhoto(found, await signPhotoLinks([found.photoPathname]));
+      return withPhoto(found, await signPhotos([stored(found)]));
     },
   };
 }

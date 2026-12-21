@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { carePlanSchema, healthAssessmentSchema, healthStatusSchema, recommendationSchema } from "./health";
+import { photoLinksSchema, photoVariantsSchema } from "./photos";
 import { plantSummarySchema } from "./plants";
 
 /** `POST /api/plants/[plantId]/check-ins`: a photo already uploaded under the owner's prefix. */
-export const createCheckInRequestSchema = z.object({ photoPathname: z.string().min(1) });
+export const createCheckInRequestSchema = z.object({ photoPathname: z.string().min(1), photoVariants: photoVariantsSchema });
 export type CreateCheckInRequest = z.infer<typeof createCheckInRequestSchema>;
 
 /** 201 when the photo is accepted; a rejected photo answers 422 with `PhotoRejection`. */
@@ -19,12 +20,12 @@ export const createCheckInResponseSchema = z.object({
 });
 export type CreateCheckInResponse = z.infer<typeof createCheckInResponseSchema>;
 
-/** One entry in a Plant's photo timeline. `photoUrl` is a short-lived signed link. */
+/** One entry in a Plant's photo timeline, with signed links to its photo at each size. */
 export const checkInTimelineEntrySchema = z.object({
   id: z.uuid(),
   takenAt: z.iso.datetime(),
   status: healthStatusSchema,
-  photoUrl: z.url().nullable(),
+  photo: photoLinksSchema,
 });
 export type CheckInTimelineEntry = z.infer<typeof checkInTimelineEntrySchema>;
 
@@ -37,7 +38,7 @@ export const pastCheckInResponseSchema = z.object({
   checkIn: z.object({
     id: z.uuid(),
     takenAt: z.iso.datetime(),
-    photoUrl: z.url().nullable(),
+    photo: photoLinksSchema,
     assessment: healthAssessmentSchema,
   }),
 });
