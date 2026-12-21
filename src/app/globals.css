@@ -17,6 +17,10 @@
   --border-strong: var(--color-zinc-300);
   --danger: var(--color-red-700);
   --accent: var(--color-green-800);
+  /* Field Journal (desktop Plant page): sage accent, amber warning, hairline rules. */
+  --leaf: #4d6a2b;
+  --warn: var(--color-amber-700);
+  --hairline: color-mix(in oklab, var(--foreground) 13%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -31,6 +35,8 @@
     --border-strong: var(--color-zinc-700);
     --danger: var(--color-red-400);
     --accent: var(--color-green-400);
+    --leaf: #b9cf8f;
+    --warn: #e2b462;
   }
 }
 
@@ -45,6 +51,10 @@
   --color-border-strong: var(--border-strong);
   --color-danger: var(--danger);
   --color-accent: var(--accent);
+  --color-leaf: var(--leaf);
+  --color-warn: var(--warn);
+  --color-hairline: var(--hairline);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: ui-serif, "New York", Georgia, Cambria, "Times New Roman", serif;
 }

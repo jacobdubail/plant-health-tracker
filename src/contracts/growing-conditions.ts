@@ -27,6 +27,23 @@ export const growingConditionsSchema = z.object({
 });
 export type GrowingConditions = z.infer<typeof growingConditionsSchema>;
 
+const SHORT_POT_SIZES: Record<keyof Options["potSize"], string> = { small: "Small pot", medium: "Medium pot", large: "Large pot" };
+
+/**
+ * A one-line kicker for the Plant page: "Bright, indirect light · Terracotta · Medium pot".
+ * Null when nothing was recorded.
+ */
+export function growingConditionsLine(conditions: GrowingConditions | null | undefined): string | null {
+  if (!conditions) return null;
+  const parts = [
+    conditions.light && GROWING_CONDITION_OPTIONS.light[conditions.light],
+    conditions.potMaterial && conditions.potMaterial !== "other" && GROWING_CONDITION_OPTIONS.potMaterial[conditions.potMaterial],
+    conditions.potSize && SHORT_POT_SIZES[conditions.potSize],
+    conditions.drainage && GROWING_CONDITION_OPTIONS.drainage[conditions.drainage],
+  ].filter((part): part is string => Boolean(part));
+  return parts.length ? parts.join(" · ") : null;
+}
+
 /** Readable facts for the Health Assessor, or null when nothing was recorded. */
 export function describeGrowingConditions(conditions: GrowingConditions | null | undefined): Record<string, string> | null {
   if (!conditions) return null;

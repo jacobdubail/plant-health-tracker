@@ -26,11 +26,17 @@ export function Loading({ label, children, className }: { label: string; childre
   );
 }
 
-/** A Section-shaped placeholder: heading bar plus lines, or `children` in place of the lines. */
-export function SectionSkeleton({ lines = 3, children }: { lines?: number; children?: ReactNode }) {
+/**
+ * A Section-shaped placeholder: heading bar plus lines, or `children` in place of the lines.
+ * `journal` matches a numbered Section: unboxed with a hairline heading on desktop.
+ */
+export function SectionSkeleton({ lines = 3, journal = false, children }: { lines?: number; journal?: boolean; children?: ReactNode }) {
   return (
-    <div aria-hidden className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6">
-      <Skeleton className="h-6 w-32" />
+    <div
+      aria-hidden
+      className={`flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6 ${journal ? "lg:gap-5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0" : ""}`}
+    >
+      <Skeleton className={`h-6 w-32 ${journal ? "lg:h-3 lg:w-28" : ""}`} />
       {children ?? <SkeletonLines lines={lines} />}
     </div>
   );
