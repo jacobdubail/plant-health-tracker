@@ -1,6 +1,6 @@
 import "server-only";
 import { del, get, head, issueSignedToken, presignUrl, type IssuedSignedToken } from "@vercel/blob";
-import { cacheLife } from "next/cache";
+import { cacheLife, io } from "next/cache";
 import type { PhotoLinks } from "@/contracts/photos";
 import { allPhotoPathnames, photoPathnames, type PhotoVariantFormat } from "@/lib/photo-variants";
 import { linkValidUntil, LINK_WINDOW_MS } from "./photo-link-window";
@@ -75,6 +75,7 @@ function tokenFor(validUntil: number): Promise<IssuedSignedToken> {
 export async function signPhotos(photos: readonly StoredPhoto[]): Promise<Map<string, PhotoLinks>> {
   const links = new Map<string, PhotoLinks>();
   if (photos.length === 0) return links;
+  await io(); // the link window comes from the clock: request time only
   const validUntil = linkValidUntil(Date.now());
   const token = await tokenFor(validUntil);
   const sign = async (pathname: string) =>
