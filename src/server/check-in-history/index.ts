@@ -7,10 +7,11 @@ import { drizzleCheckInHistoryRepository as repo } from "./drizzle-repository";
 
 /** Read-only, so every read is cached. Photo links are signed per request, outside the cache. */
 export function checkInHistoryService(): CheckInHistoryService {
-  return createCheckInHistoryService({ repository: cachedRepository, signPhotos });
+  // Built per call: "use cache" functions compile to non-hoisted bindings, so a
+  // module-level object listing them would capture undefined.
+  const repository: CheckInHistoryRepository = { isOwnedPlant, listCheckIns, findCheckIn };
+  return createCheckInHistoryService({ repository, signPhotos });
 }
-
-const cachedRepository: CheckInHistoryRepository = { isOwnedPlant, listCheckIns, findCheckIn };
 
 async function isOwnedPlant(ownerId: string, plantId: string) {
   "use cache: remote";

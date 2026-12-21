@@ -1,6 +1,6 @@
 import "server-only";
 import { asc, desc, eq, inArray, max } from "drizzle-orm";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, io } from "next/cache";
 import type { PhotoLinks } from "@/contracts/photos";
 import type { PlantSummary } from "@/contracts/plants";
 import { defaultCommonName } from "@/contracts/species";
@@ -46,6 +46,9 @@ export async function loadPlants(
   } = {},
 ): Promise<PlantsOverview> {
   const status = options.status ?? "active";
+  // The clock must be read at request time, never captured in a prerender. Cached reads
+  // can resolve during one, so mark the I/O boundary before reading it.
+  if (!options.now) await io();
   const now = options.now ?? new Date();
   const [settings, owned] = await Promise.all([
     getOwnerSettings(ownerId),
