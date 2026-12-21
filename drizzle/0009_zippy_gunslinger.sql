@@ -1,0 +1,1 @@
+ALTER TABLE "check_ins" ADD COLUMN "photo_focus" jsonb;

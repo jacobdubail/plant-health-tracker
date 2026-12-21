@@ -1,6 +1,7 @@
 import { generateText, Output, type LanguageModel, type ModelMessage, type UserModelMessage } from "ai";
 import { z } from "zod";
 import { HEALTH_STATUSES } from "@/contracts/health";
+import { toFocalPoint } from "@/lib/focal-point";
 import {
   HealthAssessorError,
   type AssessmentInput,
@@ -23,6 +24,13 @@ export const assessorOutputSchema = z.object({
     reason: z.string().nullable().describe("Required unless verdict is ok. One sentence the owner reads before retaking."),
   }),
   status: z.enum(HEALTH_STATUSES).nullable().describe("Null unless verdict is ok."),
+  focus: z
+    .object({
+      x: z.number().describe("Fraction of the photo's width from the left edge, 0 to 1."),
+      y: z.number().describe("Fraction of the photo's height from the top edge, 0 to 1."),
+    })
+    .nullable()
+    .describe("Required when verdict is ok, otherwise null. The center of the Plant's foliage, used to crop the photo around it."),
   summary: z.string().describe("Two or three plain sentences on how the Plant looks overall."),
   issues: z.array(z.object({ title: z.string(), detail: z.string() })).describe("Problems visible in the photo."),
   comparison: z
@@ -54,6 +62,7 @@ If the photo is too blurry, dark, cropped or obstructed to judge the plant's hea
 
 When the verdict is ok:
 - Give an overall status: thriving, ok, struggling or critical.
+- Give the focus: the center of the plant's foliage in the new photo, as x and y fractions from the top-left, so the app can crop the photo around the plant.
 - List only issues you can see. An empty list is fine.
 - The Care Plan is how often to water this plant indoors: intervalDays between waterings and a toleranceDays window. Base it on the Species, the season, the growing conditions if given, and what the photo shows (for example, wilting or crisp edges suggest underwatering, yellowing with soggy soil suggests overwatering).
 - Recommendations are specific improvement actions such as repot, fertilize or move away from a vent. Not watering reminders. Do not repeat an open Recommendation; add a note to it instead.
@@ -141,6 +150,8 @@ export function toHealthAssessment(output: AssessorOutput, input: Pick<Assessmen
   return {
     verdict: "ok",
     status: output.status,
+    // A missing or malformed point only costs a centered crop, so it never fails the Check-in.
+    focus: toFocalPoint(output.focus),
     summary: output.summary.trim(),
     issues: output.issues,
     comparison: input.previous ? (output.comparison?.trim() || null) : null,

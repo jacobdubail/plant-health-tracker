@@ -60,7 +60,7 @@ describe("createCheckInResponseSchema", () => {
   });
 });
 
-const PHOTO = { full: "https://blob.example/a.jpg?sig=1", large: "https://blob.example/a-w1200.webp?sig=1", thumb: "https://blob.example/a-w400.webp?sig=1" };
+const PHOTO = { full: "https://blob.example/a.jpg?sig=1", large: "https://blob.example/a-w1200.webp?sig=1", thumb: "https://blob.example/a-w400.webp?sig=1", focus: { x: 0.45, y: 0.6 } };
 
 describe("checkInTimelineResponseSchema", () => {
   it("accepts Check-ins with signed photo links at each size", () => {

@@ -27,6 +27,7 @@ const pothos: SpeciesCandidate = {
 const accepted: HealthAssessment = {
   verdict: "ok",
   status: "struggling",
+  focus: { x: 0.4, y: 0.55 },
   summary: "Some yellow leaves.",
   issues: [{ title: "Yellowing", detail: "Lower leaves are yellow." }],
   comparison: null,
@@ -142,6 +143,7 @@ describe("Check-in Service: adding a Plant", () => {
       ownerId: "owner",
       nickname: "Kitchen Pothos",
       photoPathname,
+      photoFocus: { x: 0.4, y: 0.55 },
       assessment: { status: "struggling", model: "test-model" },
       carePlan: { intervalDays: 9, toleranceDays: 2 },
     });
@@ -266,6 +268,7 @@ const pothosContext: CheckInContext = {
 const later: HealthAssessment = {
   verdict: "ok",
   status: "struggling",
+  focus: { x: 0.62, y: 0.3 },
   summary: "More yellow leaves.",
   issues: [{ title: "Yellowing", detail: "Spread to four leaves." }],
   comparison: "Yellowing has spread since Dec 3.",
@@ -344,6 +347,7 @@ describe("Check-in Service: a later Check-in", () => {
     expect(checkIns[0]).toMatchObject({
       plantId: "plant-1",
       photoPathname,
+      photoFocus: { x: 0.62, y: 0.3 },
       takenAt: now(),
       assessment: { status: "struggling", comparison: "Yellowing has spread since Dec 3.", model: "test-model" },
       carePlanRevision: { intervalDays: 10, toleranceDays: 3, rationale: "Winter, slower growth." },

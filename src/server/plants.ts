@@ -174,6 +174,7 @@ async function latestCheckInByPlant(plantIds: string[]) {
       plantId: checkIns.plantId,
       pathname: checkIns.photoPathname,
       variants: checkIns.photoVariants,
+      focus: checkIns.photoFocus,
       takenAt: checkIns.takenAt,
     })
     .from(checkIns)

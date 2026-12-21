@@ -64,6 +64,13 @@
       "when": 1797872572585,
       "tag": "0008_stiff_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797876066615,
+      "tag": "0009_zippy_gunslinger",
+      "breakpoints": true
     }
   ]
 }
