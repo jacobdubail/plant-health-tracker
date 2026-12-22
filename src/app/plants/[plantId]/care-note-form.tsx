@@ -48,7 +48,7 @@ export function CareNoteForm({ plantId }: { plantId: string }) {
         maxLength={CARE_NOTE_MAX_LENGTH}
         rows={2}
         placeholder="What did you do or notice?"
-        className="rounded-xl border border-border-strong bg-background px-3 py-2 lg:rounded-none lg:border-0 lg:border-b lg:border-dashed lg:border-subtle lg:bg-transparent lg:px-0 lg:font-serif lg:text-[17px] lg:italic lg:placeholder:text-muted"
+        className="border-b border-dashed border-subtle bg-transparent py-1.5 font-serif text-[17px] italic placeholder:text-muted focus:outline-none focus-visible:border-solid focus-visible:border-leaf"
       />
       {state === "error" && (
         <p role="alert" className="text-sm text-danger">

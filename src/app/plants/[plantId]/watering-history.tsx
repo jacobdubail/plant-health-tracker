@@ -15,13 +15,13 @@ export function WateringHistory({
     return <p className="text-muted">No Waterings logged yet.</p>;
   }
   return (
-    <ul className="flex flex-col divide-y divide-border lg:divide-hairline lg:border-b lg:border-hairline">
+    <ul className="flex flex-col divide-y divide-hairline border-b border-hairline">
       {history.map((watering) => (
-        <li key={watering.id} className="flex items-center justify-between gap-3 py-2 lg:grid lg:grid-cols-[92px_1fr_auto] lg:gap-4 lg:py-3.5 lg:text-[15px]">
-          <time dateTime={watering.wateredOn} className="lg:text-subtle">
+        <li key={watering.id} className="grid grid-cols-[88px_1fr_auto] items-center gap-3 py-2 text-[15px] lg:grid-cols-[92px_1fr_auto] lg:gap-4 lg:py-3.5">
+          <time dateTime={watering.wateredOn} className="text-subtle">
             {formatDay(watering.wateredOn)}
           </time>
-          <span className="hidden lg:inline">Watered</span>
+          <span>Watered</span>
           {undo?.(watering)}
         </li>
       ))}

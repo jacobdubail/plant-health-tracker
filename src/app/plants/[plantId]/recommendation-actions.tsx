@@ -35,21 +35,20 @@ export function RecommendationActions({ plantId, recommendationId, title }: { pl
 
   if (state === "idle") {
     return (
-      <div className="flex gap-4">
-        {/* Desktop (Field Journal): quiet text links instead of a filled button. */}
+      <div className="flex gap-5">
+        {/* Field Journal: quiet text links instead of a filled button; py widens the tap area. */}
         <button
           type="button"
           onClick={() => setState("completing")}
-          className={`${primary} lg:bg-transparent lg:p-0 lg:font-normal lg:text-foreground lg:underline lg:underline-offset-3`}
+          className="-my-1.5 py-1.5 text-sm text-foreground underline underline-offset-3"
           aria-label={`Mark done: ${title}`}
         >
-          <span className="hidden lg:inline">Mark d</span>
-          <span className="lg:hidden">D</span>one
+          Mark done
         </button>
         <button
           type="button"
           onClick={() => setState("dismissing")}
-          className={`${link} lg:text-subtle lg:underline-offset-3`}
+          className="-my-1.5 py-1.5 text-sm text-subtle underline underline-offset-3"
           aria-label={`Dismiss: ${title}`}
         >
           Dismiss
