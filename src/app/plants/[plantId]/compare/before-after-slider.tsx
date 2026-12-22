@@ -28,7 +28,7 @@ export function BeforeAfterSlider({ before, after }: { before: SliderPhoto; afte
 
   return (
     <div
-      className="relative aspect-square w-full touch-pan-y select-none overflow-hidden rounded-2xl bg-surface-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green-700 has-[:focus-visible]:ring-offset-2"
+      className="relative aspect-square w-full touch-pan-y select-none overflow-hidden rounded-2xl bg-surface-muted has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         moveTo(event);

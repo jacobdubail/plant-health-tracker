@@ -40,7 +40,7 @@ export function UndoWateringButton({ plantId, wateringId, label }: { plantId: st
         type="button"
         onClick={undo}
         disabled={state === "deleting"}
-        className="rounded-full bg-red-700 px-3 py-1 text-sm font-medium text-white disabled:opacity-50"
+        className="rounded-full bg-danger px-3 py-1 text-sm font-medium text-background disabled:opacity-50"
       >
         {state === "deleting" ? "Undoing…" : state === "error" ? "Retry" : "Yes, undo"}
       </button>

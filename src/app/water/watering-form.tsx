@@ -48,7 +48,7 @@ export function WateringForm({ total, children }: { total: number; children: Rea
       <button
         type="submit"
         disabled={state === "saving" || ticked === 0}
-        className="rounded-full bg-sky-700 px-4 py-3 font-medium text-white disabled:opacity-50"
+        className="rounded-full bg-primary px-4 py-3 font-medium text-on-primary disabled:opacity-50"
       >
         {state === "saving" ? "Saving…" : `Log Watering for ${ticked} ${ticked === 1 ? "Plant" : "Plants"}`}
       </button>

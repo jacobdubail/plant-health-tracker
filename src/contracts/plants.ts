@@ -2,7 +2,7 @@ import { z } from "zod";
 import { LAST_WATERED_ANSWERS } from "@/domain/first-watering";
 import { growingConditionsSchema } from "./growing-conditions";
 import { photoLinksSchema, photoVariantsSchema } from "./photos";
-import { carePlanSchema, healthAssessmentSchema, recommendationSchema } from "./health";
+import { carePlanSchema, healthAssessmentSchema, healthStatusSchema, recommendationSchema } from "./health";
 import { speciesCandidateSchema } from "./species";
 
 /** Calendar date in the owner's timezone. */
@@ -33,6 +33,8 @@ export const plantSummarySchema = z.object({
   growingConditions: growingConditionsSchema.nullable(),
   /** Signed links to the latest Check-in photo at each size. */
   photo: photoLinksSchema.nullable(),
+  /** Status of the latest Health Assessment; null before the first. */
+  health: healthStatusSchema.nullable(),
   /** Null only for a Plant without a Care Plan. */
   watering: plantWateringSchema.nullable(),
 });

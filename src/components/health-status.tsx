@@ -1,10 +1,10 @@
 import type { HealthStatus } from "@/contracts/health";
 
 const STATUS_STYLES: Record<HealthStatus, { label: string; className: string }> = {
-  thriving: { label: "Thriving", className: "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200" },
-  ok: { label: "OK", className: "bg-lime-100 text-lime-900 dark:bg-lime-950 dark:text-lime-200" },
-  struggling: { label: "Struggling", className: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200" },
-  critical: { label: "Critical", className: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200" },
+  thriving: { label: "Thriving", className: "bg-leaf/15 text-leaf" },
+  ok: { label: "OK", className: "bg-leaf/10 text-leaf" },
+  struggling: { label: "Struggling", className: "bg-warn/15 text-warn" },
+  critical: { label: "Critical", className: "bg-danger/15 text-danger" },
 };
 
 export const healthStatusLabel = (status: HealthStatus) => STATUS_STYLES[status].label;

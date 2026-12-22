@@ -95,7 +95,7 @@ export function AddPlantFlow({ photoPrefix }: { photoPrefix: string }) {
   return (
     <div className="flex flex-col gap-6">
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
+        <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">
           {error}
         </p>
       )}
@@ -212,7 +212,7 @@ function ChooseSpecies({
       <button
         type="submit"
         disabled={!selected || saving}
-        className="rounded-full bg-green-700 px-5 py-3 font-medium text-white disabled:opacity-50"
+        className="rounded-full bg-primary px-5 py-3 font-medium text-on-primary disabled:opacity-50"
       >
         {saving ? "Checking its health…" : "Add Plant"}
       </button>
@@ -277,7 +277,7 @@ function FirstCheckInResult({ result, previewUrl, onConfirm }: { result: CreateP
           <h3 className="font-medium">Recommendations</h3>
           <ul className="flex flex-col gap-2">
             {recommendations.map((r) => (
-              <li key={r.id} className="rounded-xl border border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/40 p-3">
+              <li key={r.id} className="rounded-xl border border-leaf/30 bg-leaf/10 p-3">
                 <p className="font-medium">{r.title}</p>
                 <p className="text-sm text-muted">{r.detail}</p>
               </li>
@@ -286,7 +286,7 @@ function FirstCheckInResult({ result, previewUrl, onConfirm }: { result: CreateP
         </div>
       )}
 
-      <button type="button" onClick={onConfirm} className="rounded-full bg-green-700 px-5 py-3 text-center font-medium text-white">
+      <button type="button" onClick={onConfirm} className="rounded-full bg-primary px-5 py-3 text-center font-medium text-on-primary">
         Add another Plant
       </button>
     </section>

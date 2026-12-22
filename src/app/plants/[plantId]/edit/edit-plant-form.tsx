@@ -55,7 +55,7 @@ export function EditPlantForm({ plant }: { plant: PlantDetails }) {
       }}
     >
       {error && (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
+        <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">
           {error}
         </p>
       )}
@@ -105,7 +105,7 @@ export function EditPlantForm({ plant }: { plant: PlantDetails }) {
       <button
         type="submit"
         disabled={saving}
-        className="rounded-full bg-green-700 px-5 py-3 font-medium text-white disabled:opacity-50"
+        className="rounded-full bg-primary px-5 py-3 font-medium text-on-primary disabled:opacity-50"
       >
         {saving ? "Saving…" : "Save changes"}
       </button>

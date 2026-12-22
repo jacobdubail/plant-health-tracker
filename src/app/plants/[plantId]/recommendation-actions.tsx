@@ -31,7 +31,7 @@ export function RecommendationActions({ plantId, recommendationId, title }: { pl
   }
 
   const link = "text-sm text-muted underline";
-  const primary = "rounded-full bg-green-700 px-3 py-1 text-sm font-medium text-white disabled:opacity-50";
+  const primary = "rounded-full bg-primary px-3 py-1 text-sm font-medium text-on-primary disabled:opacity-50";
 
   if (state === "idle") {
     return (

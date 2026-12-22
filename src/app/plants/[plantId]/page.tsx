@@ -224,7 +224,7 @@ function PlantTitle({ plant, active }: { plant: PlantSummary; active: boolean })
         <div className="flex flex-col lg:flex-row lg:items-center lg:gap-5 lg:text-sm lg:text-muted">
           <Link
             href={`/plants/${plant.id}/check-in`}
-            className="rounded-full bg-green-700 px-5 py-3 text-center font-medium text-white lg:bg-foreground lg:py-2.5 lg:text-[15px] lg:font-semibold lg:text-background"
+            className="rounded-full bg-primary px-5 py-3 text-center font-medium text-on-primary lg:bg-foreground lg:py-2.5 lg:text-[15px] lg:font-semibold lg:text-background"
           >
             New Check-in
           </Link>

@@ -7,7 +7,7 @@ import { defaultCommonName } from "@/contracts/species";
 import { localDateIn, type LocalDate } from "@/domain/local-date";
 import { planWatering } from "@/domain/plant-schedules";
 import { db } from "./db/client";
-import { carePlanRevisions, checkIns, plants, species, waterings } from "./db/schema";
+import { carePlanRevisions, checkIns, healthAssessments, plants, species, waterings } from "./db/schema";
 import { getOwnerSettings } from "./owner-settings";
 import { invalidate, OWNER_DATA_LIFE, ownerTag } from "./cache";
 import { signPhotos } from "./photos";
@@ -66,6 +66,8 @@ export async function loadPlants(
   const latestCheckIns = byPlant(owned.latestCheckIns);
   const carePlans = byPlant(owned.carePlans);
   const lastWaterings = byPlant(owned.lastWaterings);
+  // `?? []`: entries cached before the field was selected lack it.
+  const latestHealth = byPlant(owned.latestHealth ?? []);
   const links =
     options.photos === false
       ? new Map<string, PhotoLinks>()
@@ -99,6 +101,7 @@ export async function loadPlants(
       // `?? null`: rows cached before the field was selected lack it.
       growingConditions: plant.growingConditions ?? null,
       photo: checkIn ? (links.get(checkIn.pathname) ?? null) : null,
+      health: latestHealth.get(plant.id)?.status ?? null,
       watering:
         carePlan && watering
           ? { intervalDays: carePlan.intervalDays, toleranceDays: carePlan.toleranceDays, ...watering }
@@ -155,13 +158,14 @@ async function queryOwnerPlants(ownerId: string) {
     .where(eq(plants.ownerId, ownerId))
     .orderBy(asc(plants.createdAt));
   const ids = rows.map((r) => r.plant.id);
-  if (ids.length === 0) return { rows, latestCheckIns: [], carePlans: [], lastWaterings: [] };
-  const [latestCheckIns, carePlans, lastWaterings] = await Promise.all([
+  if (ids.length === 0) return { rows, latestCheckIns: [], carePlans: [], lastWaterings: [], latestHealth: [] };
+  const [latestCheckIns, carePlans, lastWaterings, latestHealth] = await Promise.all([
     latestCheckInByPlant(ids),
     currentCarePlanByPlant(ids),
     lastWateringByPlant(ids),
+    latestHealthByPlant(ids),
   ]);
-  return { rows, latestCheckIns, carePlans, lastWaterings };
+  return { rows, latestCheckIns, carePlans, lastWaterings, latestHealth };
 }
 
 async function cachedOwnerPlants(ownerId: string): ReturnType<typeof queryOwnerPlants> {
@@ -181,6 +185,16 @@ async function latestCheckInByPlant(plantIds: string[]) {
       takenAt: checkIns.takenAt,
     })
     .from(checkIns)
+    .where(inArray(checkIns.plantId, plantIds))
+    .orderBy(checkIns.plantId, desc(checkIns.takenAt));
+}
+
+/** Each Plant's latest Health Assessment status, as the Plant page shows it. */
+async function latestHealthByPlant(plantIds: string[]) {
+  return db
+    .selectDistinctOn([checkIns.plantId], { plantId: checkIns.plantId, status: healthAssessments.status })
+    .from(checkIns)
+    .innerJoin(healthAssessments, eq(healthAssessments.checkInId, checkIns.id))
     .where(inArray(checkIns.plantId, plantIds))
     .orderBy(checkIns.plantId, desc(checkIns.takenAt));
 }
