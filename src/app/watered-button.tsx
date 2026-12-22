@@ -7,7 +7,8 @@ import { logWateringResponseSchema } from "@/contracts/plants";
 
 /**
  * Logs a Watering for today, then refreshes the server-rendered schedule. `pill` is a labeled
- * button; `drop` is a round icon button that sits on a Plant's photo (36px, 44px tap area).
+ * button; `outline` is the quieter labeled button on the Plant page (44px tall); `drop` is a
+ * round icon button that sits on a Plant's photo (36px, 44px tap area).
  */
 export function WateredButton({
   plantId,
@@ -17,7 +18,7 @@ export function WateredButton({
 }: {
   plantId: string;
   nickname: string;
-  variant?: "pill" | "drop";
+  variant?: "pill" | "outline" | "drop";
   className?: string;
 }) {
   const router = useRouter();
@@ -56,7 +57,7 @@ export function WateredButton({
       onClick={water}
       disabled={state === "saving"}
       aria-label={label}
-      className={`rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-on-primary disabled:opacity-50 ${className}`}
+      className={`rounded-full text-sm font-medium disabled:opacity-50 ${variant === "outline" ? "min-h-11 border border-muted px-4.5 text-foreground" : "bg-primary px-3 py-1.5 text-on-primary"} ${className}`}
     >
       {state === "saving" ? "Saving…" : state === "error" ? "Retry" : "Watered"}
     </button>

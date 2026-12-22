@@ -16,16 +16,15 @@ export function CareNotes({ notes, children }: { notes: DatedCareNote[]; childre
       {children}
       {!children && notes.length === 0 && <p className="text-muted">No Care Notes.</p>}
       {notes.length > 0 && (
-        <ul className="flex flex-col divide-y divide-border lg:divide-hairline lg:border-b lg:border-hairline">
+        <ul className="flex flex-col divide-y divide-hairline border-b border-hairline">
           {notes.map((note) => (
-            <li key={note.id} className="flex flex-col gap-1 py-2 lg:grid lg:grid-cols-[92px_1fr] lg:gap-4 lg:py-3.5">
-              <span className="text-sm text-subtle lg:text-[15px]">
+            <li key={note.id} className="grid grid-cols-[64px_1fr] gap-3 py-3 text-[15px] lg:grid-cols-[92px_1fr] lg:gap-4 lg:py-3.5">
+              <span className="text-subtle">
                 <time dateTime={note.on}>{formatDay(note.on)}</time>
-                {note.recommendationTitle && <span className="lg:hidden"> · Done: {note.recommendationTitle}</span>}
               </span>
               <div>
-                <p className="whitespace-pre-line lg:text-[15px]">{note.body}</p>
-                {note.recommendationTitle && <p className="hidden text-sm text-muted lg:block">Done: {note.recommendationTitle}</p>}
+                <p className="whitespace-pre-line">{note.body}</p>
+                {note.recommendationTitle && <p className="text-sm text-muted">Done: {note.recommendationTitle}</p>}
               </div>
             </li>
           ))}

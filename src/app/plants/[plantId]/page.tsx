@@ -30,14 +30,10 @@ import { UndoWateringButton } from "./undo-watering-button";
 import { WateringHistory } from "./watering-history";
 
 export default function PlantPage({ params }: PageProps<"/plants/[plantId]">) {
-  // Desktop is full bleed: the photo fills the left column, so the page drops its padding.
+  // Full bleed: the photo runs edge to edge on phones and fills the left column on desktop, so
+  // the page has no padding of its own. The bottom padding keeps the floating New Check-in clear.
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 p-4 sm:p-8 lg:max-w-none lg:p-0">
-      <nav className="lg:hidden">
-        <Link href="/" className="text-sm text-muted underline">
-          ← Plants
-        </Link>
-      </nav>
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col pb-28 lg:max-w-none lg:pb-0">
       <Suspense fallback={<PlantPageSkeleton />}>
         <PlantDetail params={params} />
       </Suspense>
@@ -109,11 +105,10 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
 
   const number = sectionNumbers([plant.watering && "watering", "recommendations", "check-ins", "care-notes", "care-plan", "watering-history"]);
 
-  // Desktop ("Field Journal"): the photo is a sticky left column; one reading column on the
-  // right with no boxes. Phones: one column of cards, with Check-ins right after the Health
-  // Assessment; `max-lg:order-1` moves the later sections below them.
+  // Field Journal: one reading column with no boxes. Phones: the photo on top, with the title
+  // over its fade. Desktop: the photo is a sticky left column.
   return (
-    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-0">
+    <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
       <PhotoPlate
         photo={plant.photo}
         caption={
@@ -121,8 +116,15 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
             <PlateCaption assessment={data.assessment} />
           </Suspense>
         }
+        corner={
+          active && (
+            <Link href={`/plants/${plant.id}/edit`} className="py-1">
+              Edit
+            </Link>
+          )
+        }
       />
-      <article className="flex flex-col gap-6 lg:max-w-[760px] lg:gap-14 lg:pt-18 lg:pr-18 lg:pb-30 lg:pl-12">
+      <article className={ARTICLE}>
         <PlantTitle plant={plant} active={active} />
         {!active && (
           <Section title="Archived" journal>
@@ -137,25 +139,21 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
           <HealthSection assessment={data.assessment} />
         </Suspense>
         {plant.watering && (
-          <div className="flex flex-col max-lg:order-1">
-            <Section title="Next Watering" journal number={number("watering")}>
-              <NextWatering plant={plant} watering={plant.watering} today={today} />
-            </Section>
-          </div>
-        )}
-        <div className="flex flex-col max-lg:order-1">
-          <Section title="Recommendations" journal number={number("recommendations")}>
-            <Suspense fallback={<SkeletonLines lines={2} />}>
-              <Recommendations plantId={plant.id} active={active} recommendations={data.openRecommendations} />
-            </Suspense>
+          <Section title="Next Watering" journal number={number("watering")}>
+            <NextWatering plant={plant} watering={plant.watering} today={today} />
           </Section>
-        </div>
+        )}
+        <Section title="Recommendations" journal number={number("recommendations")}>
+          <Suspense fallback={<SkeletonLines lines={2} />}>
+            <Recommendations plantId={plant.id} active={active} recommendations={data.openRecommendations} />
+          </Suspense>
+        </Section>
         <Section title="Check-ins" journal number={number("check-ins")}>
           <Suspense fallback={<TimelineSkeleton />}>
             <CheckIns plantId={plant.id} timeline={data.timeline} />
           </Suspense>
         </Section>
-        <div className="flex flex-col gap-6 max-lg:order-1 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+        <div className={PAIR}>
           <Section title="Care Notes" journal number={number("care-notes")}>
             <Suspense fallback={<SkeletonLines lines={2} />}>
               <CareNotesSection plantId={plant.id} active={active} notes={data.notes} />
@@ -167,27 +165,22 @@ async function PlantDetail({ params }: Pick<PageProps<"/plants/[plantId]">, "par
             </Suspense>
           </Section>
         </div>
-        <div className="flex flex-col max-lg:order-1">
-          <Section title="Watering history" journal number={number("watering-history")}>
-            <Suspense fallback={<SkeletonLines lines={3} />}>
-              <WateringHistorySection
-                plantId={plant.id}
-                nickname={plant.nickname}
-                active={active}
-                history={data.wateringHistory}
-              />
-            </Suspense>
-          </Section>
-        </div>
-        {active && (
-          <div className="flex flex-col max-lg:order-1 lg:mt-4">
-            <ArchiveSection plantId={plant.id} nickname={plant.nickname} />
-          </div>
-        )}
+        <Section title="Watering history" journal number={number("watering-history")}>
+          <Suspense fallback={<SkeletonLines lines={3} />}>
+            <WateringHistorySection plantId={plant.id} nickname={plant.nickname} active={active} history={data.wateringHistory} />
+          </Suspense>
+        </Section>
+        {active && <ArchiveSection plantId={plant.id} nickname={plant.nickname} />}
       </article>
     </div>
   );
 }
+
+/** The reading column. Phones: pulled up over the photo's fade. */
+const ARTICLE =
+  "relative -mt-20 flex flex-col gap-9 px-5 sm:px-8 lg:mt-0 lg:max-w-[760px] lg:gap-14 lg:pt-18 lg:pr-18 lg:pb-30 lg:pl-12";
+/** Care Notes and Care Plan: stacked on phones, side by side on desktop. */
+const PAIR = "flex flex-col gap-9 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12";
 
 /** Roman numerals for the sections that are shown, in order; a missing one doesn't leave a gap. */
 function sectionNumbers<K extends string>(keys: (K | false | null)[]) {
@@ -195,70 +188,57 @@ function sectionNumbers<K extends string>(keys: (K | false | null)[]) {
   return (key: K) => romanNumeral(shown.indexOf(key) + 1);
 }
 
-/** Nickname and Species. Desktop adds a Growing Conditions kicker and puts New Check-in, the added date and Edit in one row. */
+/**
+ * Growing Conditions kicker, serif nickname and italic Species, then New Check-in, the added
+ * date and Edit. On phones New Check-in floats bottom-right and Edit sits on the photo.
+ */
 function PlantTitle({ plant, active }: { plant: PlantSummary; active: boolean }) {
   const kicker = growingConditionsLine(plant.growingConditions);
   const added = formatDay(plant.createdAt.slice(0, 10));
-  const archivedBadge = <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-foreground">Archived</span>;
   return (
-    <header className="flex flex-col gap-6 lg:gap-7">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          {kicker && <p className="hidden text-[11px] leading-none font-semibold tracking-[0.16em] text-subtle uppercase lg:block">{kicker}</p>}
-          <h1 className="text-2xl font-semibold lg:mt-3.5 lg:font-serif lg:text-[64px] lg:leading-[1.02] lg:font-normal lg:tracking-[-0.02em]">
-            {plant.nickname}
-          </h1>
-          <p className="text-muted italic lg:mt-2 lg:font-serif lg:text-xl">{plant.species.scientificName}</p>
-        </div>
-        <div className="shrink-0 pt-1 lg:hidden">
-          {active ? (
-            <Link href={`/plants/${plant.id}/edit`} className="text-sm text-muted underline">
-              Edit
-            </Link>
-          ) : (
-            archivedBadge
-          )}
-        </div>
+    <header className="flex flex-col gap-3 lg:gap-7">
+      <div>
+        {kicker && <p className="text-[11px] leading-normal font-semibold tracking-[0.16em] text-subtle uppercase lg:leading-none">{kicker}</p>}
+        <h1 className="mt-2 font-serif text-[44px] leading-none font-normal tracking-[-0.02em] lg:mt-3.5 lg:text-[64px] lg:leading-[1.02]">
+          {plant.nickname}
+        </h1>
+        <p className="mt-1.5 font-serif text-[17px] text-muted italic lg:mt-2 lg:text-xl">{plant.species.scientificName}</p>
       </div>
-      {active ? (
-        <div className="flex flex-col lg:flex-row lg:items-center lg:gap-5 lg:text-sm lg:text-muted">
+      <div className="flex items-center gap-5 text-[13px] text-subtle lg:text-sm lg:text-muted">
+        {active ? (
           <Link
             href={`/plants/${plant.id}/check-in`}
-            className="rounded-full bg-primary px-5 py-3 text-center font-medium text-on-primary lg:bg-foreground lg:py-2.5 lg:text-[15px] lg:font-semibold lg:text-background"
+            className="fixed right-5 bottom-[max(1.75rem,env(safe-area-inset-bottom))] z-10 rounded-full bg-primary px-5 py-3 text-[15px] font-semibold text-on-primary shadow-lg shadow-black/30 lg:static lg:bg-foreground lg:py-2.5 lg:text-background lg:shadow-none"
           >
             New Check-in
           </Link>
-          <span className="hidden lg:inline">Added {added}</span>
+        ) : (
+          <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-foreground">Archived</span>
+        )}
+        <span>Added {added}</span>
+        {active && (
           <Link href={`/plants/${plant.id}/edit`} className="hidden underline lg:inline">
             Edit
           </Link>
-        </div>
-      ) : (
-        <div className="hidden items-center gap-5 text-sm text-muted lg:flex">
-          {archivedBadge}
-          <span>Added {added}</span>
-        </div>
-      )}
+        )}
+      </div>
     </header>
   );
 }
 
-/** Mobile: a card. Desktop: a closing line under the last section. */
+/** A closing line under the last section. */
 function ArchiveSection({ plantId, nickname }: { plantId: string; nickname: string }) {
   return (
     <section
       aria-labelledby="archive-heading"
-      className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6 lg:flex-row lg:flex-wrap lg:items-baseline lg:gap-x-1.5 lg:gap-y-2 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:text-sm lg:text-subtle"
+      className="flex flex-wrap items-baseline gap-x-1.5 gap-y-2 text-sm text-subtle lg:mt-4"
     >
-      <h2 id="archive-heading" className="text-lg font-semibold lg:sr-only">
+      <h2 id="archive-heading" className="sr-only">
         Archive
       </h2>
-      <p className="text-muted lg:hidden">
-        For a Plant that died or was given away. It leaves the schedule and reminders; its history stays. You can unarchive it.
-      </p>
-      <p className="hidden lg:inline">Gave {nickname} away, or it didn&apos;t make it?</p>
+      <p>Gave {nickname} away, or it didn&apos;t make it?</p>
       <ArchivePlantButton plantId={plantId} nickname={nickname} />
-      <p className="hidden lg:inline">Its history stays.</p>
+      <p>Its history stays.</p>
     </section>
   );
 }
@@ -276,9 +256,9 @@ async function CheckIns({ plantId, timeline }: { plantId: string; timeline: Plan
       {checkIns.length >= 2 && (
         <Link
           href={`/plants/${plantId}/compare`}
-          className="self-start text-sm font-medium text-accent underline lg:mt-1 lg:font-normal lg:text-leaf lg:underline-offset-3"
+          className="self-start py-1 text-sm text-leaf underline underline-offset-3 lg:mt-1"
         >
-          Compare before and after<span className="hidden lg:inline"> →</span>
+          Compare before and after →
         </Link>
       )}
     </>
@@ -288,13 +268,10 @@ async function CheckIns({ plantId, timeline }: { plantId: string; timeline: Plan
 async function HealthSection({ assessment }: { assessment: PlantPageData["assessment"] }) {
   const latest = await assessment;
   if (!latest) return null;
-  // Desktop: the lead under a hairline, with no heading of its own; phones: a card.
+  // The lead under a hairline, with no visible heading of its own.
   return (
-    <section
-      aria-labelledby="health-heading"
-      className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6 lg:rounded-none lg:border-0 lg:border-t lg:border-hairline lg:bg-transparent lg:p-0 lg:pt-7"
-    >
-      <h2 id="health-heading" className="text-lg font-semibold lg:sr-only">
+    <section aria-labelledby="health-heading" className="flex flex-col gap-3 border-t border-hairline pt-6 lg:pt-7">
+      <h2 id="health-heading" className="sr-only">
         Health
       </h2>
       <Health assessment={latest} lead />
@@ -354,10 +331,9 @@ function TimelineSkeleton() {
   return (
     <div aria-hidden className="flex gap-3 overflow-hidden pb-2">
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="flex w-28 shrink-0 flex-col gap-1.5 lg:w-33">
-          <Skeleton className="aspect-square w-28 rounded-xl lg:aspect-[132/160] lg:w-33 lg:rounded-xs" />
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-5 w-20 rounded-full" />
+        <div key={i} className="flex w-24 shrink-0 flex-col gap-1.5 lg:w-33">
+          <Skeleton className="aspect-[132/160] w-24 rounded-xs lg:w-33" />
+          <Skeleton className="h-3.5 w-full" />
         </div>
       ))}
     </div>
@@ -367,31 +343,24 @@ function TimelineSkeleton() {
 /** Mirrors the loaded layout so nothing jumps when the Plant arrives. */
 function PlantPageSkeleton() {
   return (
-    <Loading
-      label="Loading Plant…"
-      className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-0"
-    >
-      <Skeleton className="aspect-square w-full rounded-2xl lg:aspect-auto lg:h-dvh lg:rounded-none" />
-      <div className="flex flex-col gap-6 lg:max-w-[760px] lg:gap-14 lg:pt-18 lg:pr-18 lg:pb-30 lg:pl-12">
-        <div className="flex flex-col gap-6 lg:gap-7">
+    <Loading label="Loading Plant…" className="flex flex-col lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+      <Skeleton className="aspect-[4/5] w-full rounded-none lg:aspect-auto lg:h-dvh" />
+      <div className={ARTICLE}>
+        <div className="flex flex-col gap-3 lg:gap-7">
           <div className="flex flex-col gap-3">
-            <Skeleton className="hidden h-3 w-64 lg:block" />
-            <Skeleton className="h-8 w-48 lg:h-16 lg:w-72" />
-            <Skeleton className="h-5 w-36 lg:w-48" />
+            <Skeleton className="h-3 w-56 lg:w-64" />
+            <Skeleton className="h-11 w-48 lg:h-16 lg:w-72" />
+            <Skeleton className="h-5 w-40 lg:w-48" />
           </div>
-          <Skeleton className="h-12 w-full rounded-full lg:h-11 lg:w-36" />
+          <Skeleton className="h-4 w-24 lg:h-11 lg:w-36 lg:rounded-full" />
         </div>
         <SectionSkeleton lines={4} journal />
-        <div className="flex flex-col max-lg:order-1">
-          <SectionSkeleton lines={2} journal />
-        </div>
-        <div className="flex flex-col max-lg:order-1">
-          <SectionSkeleton lines={2} journal />
-        </div>
+        <SectionSkeleton lines={2} journal />
+        <SectionSkeleton lines={2} journal />
         <SectionSkeleton journal>
           <TimelineSkeleton />
         </SectionSkeleton>
-        <div className="flex flex-col gap-6 max-lg:order-1 lg:grid lg:grid-cols-2 lg:gap-12">
+        <div className={PAIR}>
           <SectionSkeleton lines={2} journal />
           <SectionSkeleton lines={2} journal />
         </div>
