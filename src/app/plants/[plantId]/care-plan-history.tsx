@@ -7,7 +7,7 @@ export function CarePlanHistory({ revisions }: { revisions: CarePlanRevisionEntr
   return (
     <ol className="flex flex-col divide-y divide-hairline border-b border-hairline">
       {describeCarePlanHistory(revisions).map((line, i) => (
-        <li key={i} className="grid grid-cols-[64px_1fr] gap-3 py-3 text-[15px] lg:grid-cols-[92px_1fr] lg:gap-4 lg:py-3.5">
+        <li key={i} className="grid grid-cols-[88px_1fr] gap-3 py-3 text-[15px] lg:grid-cols-[92px_1fr] lg:gap-4 lg:py-3.5">
           <time dateTime={line.on} className="text-subtle">
             {formatDay(line.on)}
           </time>

@@ -18,7 +18,7 @@ export function CareNotes({ notes, children }: { notes: DatedCareNote[]; childre
       {notes.length > 0 && (
         <ul className="flex flex-col divide-y divide-hairline border-b border-hairline">
           {notes.map((note) => (
-            <li key={note.id} className="grid grid-cols-[64px_1fr] gap-3 py-3 text-[15px] lg:grid-cols-[92px_1fr] lg:gap-4 lg:py-3.5">
+            <li key={note.id} className="grid grid-cols-[88px_1fr] gap-3 py-3 text-[15px] lg:grid-cols-[92px_1fr] lg:gap-4 lg:py-3.5">
               <span className="text-subtle">
                 <time dateTime={note.on}>{formatDay(note.on)}</time>
               </span>
