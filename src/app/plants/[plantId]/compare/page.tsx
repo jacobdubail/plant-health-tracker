@@ -83,7 +83,7 @@ async function Compare({ params, searchParams }: Props) {
           <form method="get" className="flex flex-wrap items-end gap-3">
             <CheckInSelect name="before" label="Before" selected={before.id} timeline={timeline} labelOf={label} />
             <CheckInSelect name="after" label="After" selected={after.id} timeline={timeline} labelOf={label} />
-            <button type="submit" className="rounded-full bg-green-700 px-5 py-2 font-medium text-white">
+            <button type="submit" className="rounded-full bg-primary px-5 py-2 font-medium text-on-primary">
               Compare
             </button>
           </form>

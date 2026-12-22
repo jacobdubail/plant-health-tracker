@@ -16,7 +16,7 @@ export function SpeciesOption({
 }) {
   return (
     <label
-      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${checked ? "border-green-700 bg-green-50 dark:bg-green-950/40" : "border-border bg-background"}`}
+      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${checked ? "border-primary bg-leaf/10" : "border-border bg-background"}`}
     >
       <input type="radio" name="species" checked={checked} onChange={() => onSelect(species)} className="mt-1" />
       <span className="flex flex-col">

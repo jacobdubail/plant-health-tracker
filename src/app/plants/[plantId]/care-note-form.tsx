@@ -58,7 +58,7 @@ export function CareNoteForm({ plantId }: { plantId: string }) {
       <button
         type="submit"
         disabled={state === "saving" || !body.trim()}
-        className="self-start rounded-full bg-green-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="self-start rounded-full bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50"
       >
         {state === "saving" ? "Saving…" : "Add Care Note"}
       </button>

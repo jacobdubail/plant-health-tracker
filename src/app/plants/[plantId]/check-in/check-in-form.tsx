@@ -64,7 +64,7 @@ export function CheckInForm({ plantId, photoPrefix }: { plantId: string; photoPr
       return (
         <div className="flex flex-col gap-6">
           {state.error && (
-            <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
+            <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">
               {state.error}
             </p>
           )}

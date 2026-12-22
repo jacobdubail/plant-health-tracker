@@ -62,7 +62,7 @@ export function UnarchivePlantButton({ plantId }: { plantId: string }) {
         type="button"
         onClick={run}
         disabled={state === "saving"}
-        className="rounded-full bg-green-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-on-primary disabled:opacity-50"
       >
         {state === "saving" ? "Restoring…" : "Unarchive"}
       </button>

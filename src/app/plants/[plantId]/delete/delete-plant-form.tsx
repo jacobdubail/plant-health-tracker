@@ -51,14 +51,14 @@ export function DeletePlantForm({ plantId, nickname }: { plantId: string; nickna
         />
       </label>
       {state === "error" && (
-        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/50 dark:text-red-200">
+        <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">
           Couldn&apos;t delete the Plant. Nothing was removed from its history; try again.
         </p>
       )}
       <button
         type="submit"
         disabled={!confirmed || state === "deleting"}
-        className="rounded-full bg-red-700 px-5 py-3 font-medium text-white disabled:opacity-50"
+        className="rounded-full bg-danger px-5 py-3 font-medium text-background disabled:opacity-50"
       >
         {state === "deleting" ? "Deleting…" : "Delete permanently"}
       </button>

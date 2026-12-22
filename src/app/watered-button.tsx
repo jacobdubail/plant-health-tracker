@@ -2,10 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DropIcon } from "@/components/icons";
 import { logWateringResponseSchema } from "@/contracts/plants";
 
-/** Logs a Watering for today, then refreshes the server-rendered schedule. */
-export function WateredButton({ plantId, nickname, className = "" }: { plantId: string; nickname: string; className?: string }) {
+/**
+ * Logs a Watering for today, then refreshes the server-rendered schedule. `pill` is a labeled
+ * button; `drop` is a round icon button that sits on a Plant's photo (36px, 44px tap area).
+ */
+export function WateredButton({
+  plantId,
+  nickname,
+  variant = "pill",
+  className = "",
+}: {
+  plantId: string;
+  nickname: string;
+  variant?: "pill" | "drop";
+  className?: string;
+}) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "saving" | "error">("idle");
 
@@ -21,13 +35,28 @@ export function WateredButton({ plantId, nickname, className = "" }: { plantId: 
     router.refresh();
   }
 
+  const label = state === "error" ? `Retry logging Watering for ${nickname}` : `Log Watering for ${nickname}`;
+  if (variant === "drop") {
+    return (
+      <button
+        type="button"
+        onClick={water}
+        disabled={state === "saving"}
+        aria-label={label}
+        title={state === "error" ? "Couldn't save. Tap to retry." : "Watered"}
+        className={`grid size-9 place-items-center rounded-full shadow-md shadow-black/40 before:absolute before:-inset-1 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 ${state === "error" ? "bg-danger text-background" : "bg-foreground text-background"} ${className}`}
+      >
+        {state === "error" ? <span className="text-sm font-bold">!</span> : <DropIcon className={`size-3.5 ${state === "saving" ? "animate-pulse" : ""}`} />}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
       onClick={water}
       disabled={state === "saving"}
-      aria-label={`Log Watering for ${nickname}`}
-      className={`rounded-full bg-sky-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50 ${className}`}
+      aria-label={label}
+      className={`rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-on-primary disabled:opacity-50 ${className}`}
     >
       {state === "saving" ? "Saving…" : state === "error" ? "Retry" : "Watered"}
     </button>

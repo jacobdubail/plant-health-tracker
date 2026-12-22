@@ -114,7 +114,7 @@ export function PushSettings({ vapidPublicKey }: { vapidPublicKey: string }) {
       {status.kind === "off" && (
         <>
           <p className="text-muted">Get a reminder at 8:30am on days with Plants to water.</p>
-          <button onClick={enable} disabled={busy} className="self-start rounded-full bg-green-700 px-4 py-2 font-medium text-white disabled:opacity-50">
+          <button onClick={enable} disabled={busy} className="self-start rounded-full bg-primary px-4 py-2 font-medium text-on-primary disabled:opacity-50">
             Turn on for this device
           </button>
         </>

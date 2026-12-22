@@ -59,7 +59,7 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
           {WEEKDAYS.map((name, day) => (
             <label
               key={name}
-              className="cursor-pointer rounded-full has-disabled:cursor-not-allowed has-disabled:opacity-50 border border-border-strong px-3 py-1.5 text-sm font-medium has-checked:border-sky-700 has-checked:bg-sky-700 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-sky-500"
+              className="cursor-pointer rounded-full has-disabled:cursor-not-allowed has-disabled:opacity-50 border border-border-strong px-3 py-1.5 text-sm font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:ring-2 has-focus-visible:ring-primary"
             >
               <input type="checkbox" className="sr-only" checked={days.includes(day)} onChange={() => toggle(day)} />
               <abbr title={name} className="no-underline">
@@ -94,7 +94,7 @@ export function WateringSettingsForm({ wateringWeekdays, timezone, timeZones }: 
         <button
           type="submit"
           disabled={!dirty || days.length === 0 || saving}
-          className="rounded-full bg-green-700 px-4 py-2 font-medium text-white disabled:opacity-50"
+          className="rounded-full bg-primary px-4 py-2 font-medium text-on-primary disabled:opacity-50"
         >
           {state === "saving" ? "Saving…" : "Save"}
         </button>

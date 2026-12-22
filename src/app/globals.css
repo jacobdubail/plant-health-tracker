@@ -1,42 +1,47 @@
 @import "tailwindcss";
 
 /*
- * Semantic color tokens. Components use these (bg-surface, text-muted, border-border…)
- * instead of fixed palette shades so light and dark mode stay in step. Dark mode
- * follows the OS via prefers-color-scheme, which is also Tailwind's default `dark:`.
+ * Semantic color tokens ("Forest & Cream"). Components use these (bg-surface, text-muted,
+ * bg-primary…) instead of fixed palette shades so light and dark mode stay in step. Dark
+ * mode follows the OS via prefers-color-scheme, which is also Tailwind's default `dark:`.
  */
 :root {
   color-scheme: light dark;
-  --background: var(--color-zinc-50);
-  --foreground: var(--color-zinc-900);
-  --surface: var(--color-white);
-  --surface-muted: var(--color-zinc-100);
-  --muted: var(--color-zinc-600);
-  --subtle: var(--color-zinc-500);
-  --border: var(--color-zinc-200);
-  --border-strong: var(--color-zinc-300);
-  --danger: var(--color-red-700);
-  --accent: var(--color-green-800);
-  /* Field Journal (desktop Plant page): sage accent, amber warning, hairline rules. */
-  --leaf: #4d6a2b;
-  --warn: var(--color-amber-700);
+  --background: #f3efe4;
+  --foreground: #14261b;
+  --surface: #fbf8f0;
+  --surface-muted: #e9e3d4;
+  --muted: #3f5246;
+  --subtle: #56665a;
+  --border: #ddd6c4;
+  --border-strong: #c4bba5;
+  /* Overdue, errors and destructive actions: clay rather than red. */
+  --danger: #a5462a;
+  /* The main action color (Watered, Save, New Check-in on phones). */
+  --primary: #2f6b3c;
+  --on-primary: #ffffff;
+  --accent: var(--primary);
+  /* Field Journal: fern accent, ochre warning, hairline rules. */
+  --leaf: #2f6b3c;
+  --warn: #855510;
   --hairline: color-mix(in oklab, var(--foreground) 13%, transparent);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: var(--color-zinc-950);
-    --foreground: var(--color-zinc-100);
-    --surface: var(--color-zinc-900);
-    --surface-muted: var(--color-zinc-800);
-    --muted: var(--color-zinc-300);
-    --subtle: var(--color-zinc-400);
-    --border: var(--color-zinc-800);
-    --border-strong: var(--color-zinc-700);
-    --danger: var(--color-red-400);
-    --accent: var(--color-green-400);
-    --leaf: #b9cf8f;
-    --warn: #e2b462;
+    --background: #0e1712;
+    --foreground: #f1ecdf;
+    --surface: #15211a;
+    --surface-muted: #1f2d24;
+    --muted: #cdd3c4;
+    --subtle: #9aa799;
+    --border: #233128;
+    --border-strong: #33463a;
+    --danger: #ea8f6e;
+    --primary: #a9d18e;
+    --on-primary: #10200f;
+    --leaf: #a9d18e;
+    --warn: #e3b86a;
   }
 }
 
@@ -51,6 +56,8 @@
   --color-border-strong: var(--border-strong);
   --color-danger: var(--danger);
   --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
   --color-leaf: var(--leaf);
   --color-warn: var(--warn);
   --color-hairline: var(--hairline);

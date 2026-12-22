@@ -55,7 +55,7 @@ export function OpenRecommendations({
 /** The latest Health Assessment thinks it's done; the owner still marks it done or dismisses it. */
 function LooksResolvedBadge() {
   return (
-    <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-green-900 lg:border lg:border-leaf/40 lg:bg-transparent lg:font-normal lg:text-leaf">
+    <span className="rounded-full bg-leaf/15 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-leaf lg:border lg:border-leaf/40 lg:bg-transparent lg:font-normal">
       Looks resolved
     </span>
   );

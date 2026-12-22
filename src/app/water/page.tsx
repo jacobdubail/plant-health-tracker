@@ -55,7 +55,7 @@ function DuePlantOption({ plant, today }: { plant: PlantSummary; today: string }
   return (
     <li>
       <label className="flex cursor-pointer items-center gap-3 py-2">
-        <input type="checkbox" name="plantId" value={plant.id} defaultChecked className="size-5 accent-sky-700" />
+        <input type="checkbox" name="plantId" value={plant.id} defaultChecked className="size-5 accent-primary" />
         <Photo photo={plant.photo} size="thumb" className="size-12 rounded-xl" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium">{plant.nickname}</span>

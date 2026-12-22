@@ -21,6 +21,7 @@ const response: CreateCheckInResponse = {
     createdAt: "2026-12-01T18:00:00.000Z",
     species: { scientificName: "Epipremnum aureum", commonName: "Golden pothos" },
     photo: null,
+    health: null,
     watering: null,
   },
 };

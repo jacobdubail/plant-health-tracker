@@ -19,14 +19,14 @@ export function PhotoPicker({ onPhoto }: { onPhoto: (file: File) => void }) {
       */}
       <label
         htmlFor={cameraId}
-        className="flex h-40 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-border-strong bg-surface text-lg font-medium focus-within:ring-2 focus-within:ring-green-600 pointer-fine:hidden"
+        className="flex h-40 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-border-strong bg-surface text-lg font-medium focus-within:ring-2 focus-within:ring-primary pointer-fine:hidden"
       >
         Take a photo
         <input id={cameraId} type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick} />
       </label>
       <label
         htmlFor={galleryId}
-        className="flex cursor-pointer items-center justify-center rounded-2xl border border-border-strong bg-surface py-3 font-medium focus-within:ring-2 focus-within:ring-green-600 pointer-fine:h-40 pointer-fine:border-2 pointer-fine:border-dashed pointer-fine:text-lg"
+        className="flex cursor-pointer items-center justify-center rounded-2xl border border-border-strong bg-surface py-3 font-medium focus-within:ring-2 focus-within:ring-primary pointer-fine:h-40 pointer-fine:border-2 pointer-fine:border-dashed pointer-fine:text-lg"
       >
         Choose a photo
         <input id={galleryId} type="file" accept="image/*" className="sr-only" onChange={pick} />
