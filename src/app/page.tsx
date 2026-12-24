@@ -3,22 +3,21 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
 import { HEALTH_STATUS_TEXT, healthStatusPhrase } from "@/components/health-status";
-import { CheckIcon, DropIcon } from "@/components/icons";
 import { Photo } from "@/components/photo";
 import { Loading, Skeleton } from "@/components/skeleton";
 import type { PlantSummary } from "@/contracts/plants";
 import { localDateIn, type LocalDate } from "@/domain/local-date";
 import { nextWateringDayOnOrAfter } from "@/domain/watering-scheduler";
-import { dueLabel, formatDay } from "@/lib/due-label";
+import { dueLabel } from "@/lib/due-label";
 import { requireOwnerPage } from "@/server/auth/owner-page";
 import { cachedCareService } from "@/server/care";
 import { getOwnerSettings } from "@/server/owner-settings";
 import { loadPlants } from "@/server/plants";
-import { WateredButton } from "./watered-button";
+import { DuePlate, TodayWateringsProvider, WaterAllDueButton } from "./today-waterings";
 
 /**
- * Home ("Small plates"): a Field Journal masthead, then I. Today (Plants due or watered
- * today, as small photo plates with a Watered drop on each) and II. The collection.
+ * Home ("Small plates"): a Field Journal masthead, then I. Today (due and overdue
+ * Plants, as small photo plates with a Watered drop on each) and II. The collection.
  */
 export default function HomePage() {
   return (
@@ -97,30 +96,21 @@ async function Overview() {
     );
   }
 
-  // Plants watered today stay in Today, checked off, until tomorrow.
-  const wateredToday = plants.filter((p) => p.watering && !p.watering.lastWateredAssumed && p.watering.lastWateredOn === today);
-  const todayPlants = [...overdue, ...dueToday, ...wateredToday];
+  const todayPlants = [...overdue, ...dueToday];
   const inToday = new Set(todayPlants.map((p) => p.id));
-  const checkedOff = new Set(wateredToday.map((p) => p.id));
   const collection = plants.filter((p) => !inToday.has(p.id));
-  const toWater = overdue.length + dueToday.length;
 
   return (
-    <>
+    <TodayWateringsProvider duePlants={todayPlants.map(({ id, nickname }) => ({ id, nickname }))}>
       <section aria-labelledby="today-heading" className="mt-6 lg:mt-9">
         <JournalHeading id="today-heading" number="I" title="Today">
-          {toWater > 0 && (
-            <Link href="/water" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-leaf">
-              <DropIcon />
-              Watered all due
-            </Link>
-          )}
+          <WaterAllDueButton />
         </JournalHeading>
         <div className="mt-4 lg:mt-5 lg:flex lg:items-start lg:gap-9">
           {todayPlants.length > 0 ? (
             <ul className="grid grid-cols-3 gap-3 lg:shrink-0 lg:grid-cols-[repeat(3,12.5rem)] lg:gap-6">
               {todayPlants.map((plant) => (
-                <TodayPlate key={plant.id} plant={plant} today={today} watered={checkedOff.has(plant.id)} />
+                <TodayPlate key={plant.id} plant={plant} today={today} />
               ))}
             </ul>
           ) : (
@@ -128,7 +118,7 @@ async function Overview() {
           )}
           <div className="mt-3.5 lg:mt-0 lg:flex-1 lg:self-stretch lg:border-l lg:border-hairline lg:pl-7">
             <p className="hidden font-serif text-[40px] leading-none text-leaf lg:block">
-              {toWater > 0 ? `${toWater} to water` : "All watered"}
+              {todayPlants.length > 0 ? `${todayPlants.length} to water` : "All watered"}
             </p>
             {overdue.length > 0 && <OverdueLine overdue={overdue} today={today} />}
             <p className="font-serif text-sm text-subtle italic lg:mt-3.5 lg:text-[17px]">
@@ -158,7 +148,7 @@ async function Overview() {
       <div className="mt-6 lg:hidden">
         <ArchivedLink />
       </div>
-    </>
+    </TodayWateringsProvider>
   );
 }
 
@@ -194,40 +184,27 @@ function OverdueLine({ overdue, today }: { overdue: PlantSummary[]; today: Local
   );
 }
 
-function TodayPlate({ plant, today, watered }: { plant: PlantSummary; today: LocalDate; watered: boolean }) {
+function TodayPlate({ plant, today }: { plant: PlantSummary; today: LocalDate }) {
   const watering = plant.watering;
   const overdue = watering !== null && watering.dueOn < today;
   return (
-    <li className="min-w-0">
-      <div className="relative">
+    <DuePlate
+      plant={{ id: plant.id, nickname: plant.nickname }}
+      photo={
         <Link href={`/plants/${plant.id}`} tabIndex={-1} aria-hidden>
           <Photo photo={plant.photo} size="thumb" priority className="aspect-[4/5] w-full rounded-[3px]" />
         </Link>
-        {watered ? (
-          <span className="absolute right-2 bottom-2 grid size-9 place-items-center rounded-full bg-primary text-on-primary shadow-md shadow-black/40">
-            <CheckIcon />
-          </span>
-        ) : (
-          <WateredButton plantId={plant.id} nickname={plant.nickname} variant="drop" className="absolute right-2 bottom-2" />
-        )}
-      </div>
+      }
+    >
       <Link href={`/plants/${plant.id}`} className="mt-2 block truncate font-serif text-base leading-tight lg:mt-2.5 lg:text-[21px]">
         {plant.nickname}
       </Link>
       {watering && (
         <p className={`mt-0.5 text-xs lg:text-sm ${overdue ? "text-danger" : "text-leaf"}`}>
-          {watered ? (
-            <>
-              <span className="sr-only">Watered today. </span>Next: {formatDay(watering.dueOn)}
-            </>
-          ) : overdue ? (
-            dueLabel(watering.dueOn, today)
-          ) : (
-            "Due today"
-          )}
+          {overdue ? dueLabel(watering.dueOn, today) : "Due today"}
         </p>
       )}
-    </li>
+    </DuePlate>
   );
 }
 
